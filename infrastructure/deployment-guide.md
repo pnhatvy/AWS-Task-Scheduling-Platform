@@ -211,24 +211,30 @@ DEMO_API_URL không chứa đường dẫn /health hoặc /error.
 2. Sao chép source code vào Lambda Code Editor.
 3. Chọn Deploy.
 
+
 ## 9. Chuẩn bị dữ liệu kiểm thử
 
-Truy cập DynamoDB > Explore items > TaskSchedulingJobs.
+Trong tuần 1, Lambda Worker nhận trực tiếp thông tin công việc
+từ Lambda event mà chưa truy vấn bảng TaskSchedulingJobs.
 
-Tạo hai công việc kiểm thử:
+Dữ liệu kiểm thử được lưu tại:
 
-| Job ID | Method | Endpoint | Mục đích |
-|---|---|---|---|
-| test-job-001 | GET | /health | Kiểm thử thành công |
-| test-job-002 | GET | /error | Kiểm thử thất bại và retry |
+- tests/fixtures/test-job-001.json
+- tests/fixtures/test-job-002.json
 
-Endpoint đầy đủ phải thuộc API Gateway của dự án.
+| Job ID | Path | Expected HTTP status |
+|---|---|---|
+| test-job-001 | /health | 200 |
+| test-job-002 | /error | 500 |
 
-Các thuộc tính còn lại của item phải được thiết lập theo cấu trúc dữ liệu mà Lambda Worker sử dụng trong source code hiện tại.
+Bảng TaskSchedulingJobs được khởi tạo để chuẩn bị cho chức năng
+Job Management trong tuần 2.
 
-Không sử dụng endpoint bên ngoài phạm vi sở hữu của dự án.
+Không cần tạo item trong bảng TaskSchedulingJobs để thực hiện
+kiểm thử Worker ở giai đoạn AWS Foundation.
 
 ## 10. Kiểm thử Lambda Worker
+
 
 ### 10.1. Success Test
 
@@ -236,9 +242,13 @@ Tạo test event:
 
 ```json
 {
-  "jobId": "test-job-001"
+  "jobId": "test-job-001",
+  "path": "/health"
 }
 ```
+
+Dữ liệu kiểm thử được lưu tại:
+`tests/fixtures/test-job-001.json`.
 
 Kết quả mong đợi:
 
@@ -248,15 +258,20 @@ Kết quả mong đợi:
 - retryCount: 0.
 - Lịch sử thực thi được lưu vào DynamoDB.
 
+
 ### 10.2. Failure Test
 
 Tạo test event:
 
 ```json
 {
-  "jobId": "test-job-002"
+  "jobId": "test-job-002",
+  "path": "/error"
 }
 ```
+
+Dữ liệu kiểm thử được lưu tại:
+`tests/fixtures/test-job-002.json`.
 
 Kết quả mong đợi:
 
@@ -267,7 +282,8 @@ Kết quả mong đợi:
 - Lịch sử thực thi được lưu vào DynamoDB.
 - Thông tin thất bại được gửi đến SQS.
 
-Lambda có thể thực thi thành công về mặt kỹ thuật trong khi công việc HTTP có trạng thái FAILED. Hai trạng thái này cần được phân biệt.
+Lambda có thể thực thi thành công về mặt kỹ thuật trong khi công
+việc HTTP có trạng thái FAILED. Hai trạng thái này cần được phân biệt.
 
 ### 10.3. Kiểm tra DynamoDB
 

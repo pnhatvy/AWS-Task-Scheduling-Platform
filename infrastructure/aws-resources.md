@@ -134,6 +134,23 @@ Các thông tin được ghi nhận:
 - Kết quả gửi thông tin thất bại vào SQS.
 - Thời gian xử lý và bộ nhớ sử dụng.
 
+### Log Retention
+
+| Log group | Retention |
+|---|---|
+| /aws/lambda/task-scheduling-worker | 7 days |
+| /aws/lambda/task-scheduling-demo-api | 7 days |
+
+## Cost Optimization and Resource Cleanup
+
+- Learner Lab budget: $50.
+- Displayed usage: $0 at the time of verification.
+- EventBridge test schedule: Deleted.
+- CloudWatch log retention: 7 days.
+- Remaining project resources: Pending cleanup.
+- System-managed resources and LabRole: Unchanged.
+
+
 ## 9. Resource Tagging
 
 Quy ước tagging của dự án:
