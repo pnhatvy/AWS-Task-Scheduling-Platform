@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-11T00:00:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="system-architecture" name="System Architecture">
+    <mxGraphModel dx="1600" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e0" value="HTTPS CRUD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8293A5;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n0" target="n1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="invoke handler" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8293A5;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n1" target="n2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="read/write job" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8293A5;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n2" target="n3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="create / update / delete schedule" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8293A5;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n2" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="async target delivery; retry + Scheduler DLQ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F59D28;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="HTTP retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E9D72;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="write outcome" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8293A5;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n5" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="delivery exhausted" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D94B4B;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n4" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="async handler failure" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D94B4B;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n5" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="logs / metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8293A5;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n2" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="logs / metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8293A5;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n5" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="permissions (verify in Lab)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#153C5B;strokeWidth=2;endArrow=block;endFill=1;fontSize=13;fontColor=#526579;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n11" target="n2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n0" value="React UI&lt;br&gt;Job management" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#527FFF;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="75" y="205" width="230" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" value="API Gateway&lt;br&gt;Management REST API" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#F59D28;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="390" y="205" width="250" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" value="Job Management Lambda&lt;br&gt;CRUD handler" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#9458D8;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="735" y="205" width="300" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="DynamoDB Jobs&lt;br&gt;Job configuration" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#527FFF;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="190" width="260" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="EventBridge Scheduler&lt;br&gt;Dynamic one-time / recurring" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#F59D28;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="150" y="500" width="285" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="Worker Lambda&lt;br&gt;Async target invocation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#9458D8;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="585" y="500" width="275" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="Team-owned Demo API&lt;br&gt;HTTP endpoint" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#2E9D72;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="500" width="270" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="DynamoDB JobExecutions&lt;br&gt;Persist final outcome" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#527FFF;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="635" width="305" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="Scheduler delivery DLQ&lt;br&gt;Failed target delivery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D94B4B;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="115" y="825" width="310" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="Lambda async failure destination&lt;br&gt;Unhandled handler failure" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D94B4B;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="825" width="305" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="CloudWatch&lt;br&gt;Both Lambdas: logs and metrics" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#F59D28;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="825" width="260" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" value="Existing LabRole&lt;br&gt;Permissions to verify" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#153C5B;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=16;align=center;verticalAlign=middle;spacing=10;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="825" width="220" height="105" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

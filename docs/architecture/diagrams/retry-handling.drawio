@@ -1,0 +1,132 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-11T00:00:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="retry-handling" name="Retry &amp; Failure Handling">
+    <mxGraphModel dx="1600" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Retry &amp;amp; Failure Handling" style="text;html=1;align=left;verticalAlign=middle;fontColor=#172B4D;fontSize=27;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="58" y="30" width="1480" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Three separate retry and failure layers" style="text;html=1;align=left;verticalAlign=middle;fontColor=#526579;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="60" y="78" width="1480" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="p0" value="EventBridge Scheduler" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#F59D28;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=15;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="50" y="150" width="198" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="life0" value="" style="edgeStyle=none;html=1;strokeColor=#B7C4D1;strokeWidth=1;dashed=1;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="149" y="234" as="sourcePoint" />
+            <mxPoint x="149" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1" value="Scheduler delivery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#F59D28;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=15;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="266" y="150" width="198" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="life1" value="" style="edgeStyle=none;html=1;strokeColor=#B7C4D1;strokeWidth=1;dashed=1;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="234" as="sourcePoint" />
+            <mxPoint x="365" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2" value="Worker Lambda" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#9458D8;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=15;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="482" y="150" width="198" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="life2" value="" style="edgeStyle=none;html=1;strokeColor=#B7C4D1;strokeWidth=1;dashed=1;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="581" y="234" as="sourcePoint" />
+            <mxPoint x="581" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3" value="HTTP retry loop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#2E9D72;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=15;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="698" y="150" width="198" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="life3" value="" style="edgeStyle=none;html=1;strokeColor=#B7C4D1;strokeWidth=1;dashed=1;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="797" y="234" as="sourcePoint" />
+            <mxPoint x="797" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4" value="Scheduler DLQ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D94B4B;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=15;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="914" y="150" width="198" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="life4" value="" style="edgeStyle=none;html=1;strokeColor=#B7C4D1;strokeWidth=1;dashed=1;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1013" y="234" as="sourcePoint" />
+            <mxPoint x="1013" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p5" value="Lambda async destination" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#D94B4B;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=15;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="150" width="198" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="life5" value="" style="edgeStyle=none;html=1;strokeColor=#B7C4D1;strokeWidth=1;dashed=1;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1229" y="234" as="sourcePoint" />
+            <mxPoint x="1229" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6" value="JobExecutions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FC;strokeColor=#527FFF;strokeWidth=2;fontColor=#172B4D;fontStyle=1;fontSize=15;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1346" y="150" width="198" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="life6" value="" style="edgeStyle=none;html=1;strokeColor=#B7C4D1;strokeWidth=1;dashed=1;endArrow=none;startArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1445" y="234" as="sourcePoint" />
+            <mxPoint x="1445" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg0" value="Invoke target; retry&lt;br&gt;delivery up to&lt;br&gt;configured policy" style="edgeStyle=none;html=1;strokeColor=#F59D28;strokeWidth=2;endArrow=block;endFill=1;fontColor=#172B4D;fontSize=13;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="149" y="280" as="sourcePoint" />
+            <mxPoint x="365" y="280" as="targetPoint" />
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg1" value="Delivery accepted:&lt;br&gt;asynchronous Lambda&lt;br&gt;invocation" style="edgeStyle=none;html=1;strokeColor=#F59D28;strokeWidth=2;endArrow=block;endFill=1;fontColor=#172B4D;fontSize=13;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="348" as="sourcePoint" />
+            <mxPoint x="581" y="348" as="targetPoint" />
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg2" value="Delivery exhausted: enqueue failed event" style="edgeStyle=none;html=1;strokeColor=#D94B4B;strokeWidth=2;endArrow=block;endFill=1;fontColor=#172B4D;fontSize=13;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="416" as="sourcePoint" />
+            <mxPoint x="1013" y="416" as="targetPoint" />
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg3" value="Handler calls Demo API;&lt;br&gt;bounded application&lt;br&gt;retries for retryable&lt;br&gt;errors" style="edgeStyle=none;html=1;strokeColor=#2E9D72;strokeWidth=2;endArrow=block;endFill=1;fontColor=#172B4D;fontSize=13;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="581" y="484" as="sourcePoint" />
+            <mxPoint x="797" y="484" as="targetPoint" />
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg4" value="Persist final HTTP outcome after application retry policy" style="edgeStyle=none;html=1;strokeColor=#527FFF;strokeWidth=2;endArrow=block;endFill=1;fontColor=#172B4D;fontSize=13;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="797" y="552" as="sourcePoint" />
+            <mxPoint x="1445" y="552" as="targetPoint" />
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg5" value="Unhandled handler error or timeout: Lambda async failure destination" style="edgeStyle=none;html=1;strokeColor=#D94B4B;strokeWidth=2;endArrow=block;endFill=1;fontColor=#172B4D;fontSize=13;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="581" y="620" as="sourcePoint" />
+            <mxPoint x="1229" y="620" as="targetPoint" />
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg6" value="Successful handler completion; Scheduler delivery is&lt;br&gt;already accepted" style="edgeStyle=none;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;fontColor=#172B4D;fontSize=13;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="581" y="688" as="sourcePoint" />
+            <mxPoint x="149" y="688" as="targetPoint" />
+            <mxPoint x="0" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="foot" value="PHASE 1 DESIGN - Intended flow; not a deployment record" style="text;html=1;align=left;verticalAlign=middle;fontColor=#526579;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="58" y="975" width="1480" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
