@@ -155,3 +155,35 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+
+# AWS credentials and local configuration
+.aws/
+credentials
+credentials.json
+*.pem
+*.key
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# AWS SAM
+.aws-sam/
+
+# Infrastructure state
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Private evidence
+evidence/private/
