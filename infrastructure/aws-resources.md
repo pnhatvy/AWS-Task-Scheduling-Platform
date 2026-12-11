@@ -141,14 +141,50 @@ Các thông tin được ghi nhận:
 | /aws/lambda/task-scheduling-worker | 7 days |
 | /aws/lambda/task-scheduling-demo-api | 7 days |
 
+
 ## Cost Optimization and Resource Cleanup
 
+### Cost Summary
+
+- AWS Region: us-east-1.
 - Learner Lab budget: $50.
-- Displayed usage: $0 at the time of verification.
-- EventBridge test schedule: Deleted.
-- CloudWatch log retention: 7 days.
-- Remaining project resources: Pending cleanup.
-- System-managed resources and LabRole: Unchanged.
+- Displayed usage at the time of verification: $0.
+- CloudWatch log retention before cleanup: 7 days.
+- Billing information may be updated with a delay.
+
+### Resource Cleanup
+
+Cleanup date: December 11, 2026.
+
+| Resource | Status |
+|---|---|
+| EventBridge Test Schedule | Deleted |
+| EventBridge Schedule Group | Deleted |
+| API Gateway HTTP API | Deleted |
+| Lambda Worker | Deleted |
+| Lambda Demo API | Deleted |
+| SQS Dead Letter Queue | Deleted |
+| DynamoDB Jobs Table | Deleted |
+| DynamoDB Executions Table | Deleted |
+| CloudWatch Worker Log Group | Deleted |
+| CloudWatch Demo API Log Group | Deleted |
+| LabRole | Preserved |
+| AWS Academy System Resources | Preserved |
+
+Source code, deployment documentation, test fixtures,
+execution history and screenshots have been preserved
+for future deployment.
+
+The project resources were removed after completing
+Week 1 testing to minimize unnecessary AWS costs.
+
+### Redeployment Notes
+
+- Follow infrastructure/deployment-guide.md.
+- Update DEMO_API_URL after recreating API Gateway.
+- Reconfigure CloudWatch log retention.
+- Reuse the existing LabRole.
+- Do not create additional IAM roles or users.
 
 
 ## 9. Resource Tagging
