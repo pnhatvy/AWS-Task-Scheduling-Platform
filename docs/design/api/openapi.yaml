@@ -1,0 +1,450 @@
+
+openapi: 3.0.3
+
+info:
+  title: TaskFlow Cloud API
+  description: REST API for AWS Task Scheduling Platform
+  version: 1.0.0
+
+servers:
+  - url: https://example.invalid/api/v1
+    description: Placeholder API Gateway endpoint
+
+tags:
+  - name: Jobs
+    description: Job management
+  - name: Executions
+    description: Job execution history
+
+paths:
+  /jobs:
+    get:
+      tags: [Jobs]
+      summary: List jobs
+      operationId: listJobs
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Jobs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Job'
+                      nextCursor:
+                        type: string
+                        nullable: true
+        default:
+          $ref: '#/components/responses/Error'
+
+    post:
+      tags: [Jobs]
+      summary: Create a scheduled job
+      operationId: createJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateJobRequest'
+      responses:
+        '201':
+          description: Job created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobMutationResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /jobs/{jobId}:
+    parameters:
+      - $ref: '#/components/parameters/JobId'
+
+    get:
+      tags: [Jobs]
+      summary: Get job details
+      operationId: getJob
+      responses:
+        '200':
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '404':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+
+    patch:
+      tags: [Jobs]
+      summary: Update a job
+      operationId: updateJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateJobRequest'
+      responses:
+        '200':
+          description: Job updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+
+    delete:
+      tags: [Jobs]
+      summary: Delete a job
+      operationId: deleteJob
+      responses:
+        '204':
+          description: Job deleted successfully
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /jobs/{jobId}/executions:
+    get:
+      tags: [Executions]
+      summary: List job executions
+      operationId: listExecutions
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Execution history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Execution'
+                      nextCursor:
+                        type: string
+                        nullable: true
+        '404':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /jobs/{jobId}/executions/{executionKey}:
+    get:
+      tags: [Executions]
+      summary: Get execution details
+      operationId: getExecution
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - name: executionKey
+          in: path
+          required: true
+          description: URL-encoded execution key
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Execution details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Execution'
+        '404':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+
+components:
+  parameters:
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+
+  responses:
+    Error:
+      description: Request failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    RetryPolicy:
+      type: object
+      properties:
+        maxRetries:
+          type: integer
+          minimum: 0
+          maximum: 2
+          default: 2
+        baseDelayMs:
+          type: integer
+          minimum: 500
+          maximum: 2000
+          default: 1000
+
+    JobConfiguration:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        endpoint:
+          type: string
+          format: uri
+          description: HTTPS endpoint owned by the project
+        httpMethod:
+          type: string
+          enum: [GET, POST]
+        requestBody:
+          type: object
+          additionalProperties: true
+        scheduleExpression:
+          type: string
+          example: rate(5 minutes)
+        timezone:
+          type: string
+          default: Asia/Ho_Chi_Minh
+        timeoutMs:
+          type: integer
+          minimum: 1000
+          maximum: 10000
+          default: 5000
+        retryPolicy:
+          $ref: '#/components/schemas/RetryPolicy'
+
+    CreateJobRequest:
+      allOf:
+        - $ref: '#/components/schemas/JobConfiguration'
+        - type: object
+          required:
+            - name
+            - endpoint
+            - httpMethod
+            - scheduleExpression
+
+    UpdateJobRequest:
+      allOf:
+        - $ref: '#/components/schemas/JobConfiguration'
+        - type: object
+          required: [version]
+          properties:
+            version:
+              type: integer
+              minimum: 1
+
+    JobStatus:
+      type: string
+      enum:
+        - CREATING
+        - ACTIVE
+        - UPDATING
+        - PAUSED
+        - DELETING
+        - DELETED
+        - ERROR
+
+    Job:
+      allOf:
+        - $ref: '#/components/schemas/JobConfiguration'
+        - type: object
+          required:
+            - jobId
+            - name
+            - endpoint
+            - httpMethod
+            - scheduleExpression
+            - timezone
+            - timeoutMs
+            - retryPolicy
+            - status
+            - version
+            - scheduleName
+            - scheduleGroup
+            - createdAt
+            - updatedAt
+          properties:
+            jobId:
+              type: string
+              format: uuid
+            status:
+              $ref: '#/components/schemas/JobStatus'
+            scheduleName:
+              type: string
+            scheduleGroup:
+              type: string
+            version:
+              type: integer
+              minimum: 1
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+            deletedAt:
+              type: string
+              format: date-time
+            lastError:
+              type: string
+
+    Execution:
+      type: object
+      required:
+        - jobId
+        - executionKey
+        - executionId
+        - scheduledAt
+        - startedAt
+        - status
+        - attemptCount
+        - scheduleDelayMs
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        executionKey:
+          type: string
+        executionId:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [RUNNING, RETRYING, SUCCESS, FAILED]
+        httpStatusCode:
+          type: integer
+          nullable: true
+        attemptCount:
+          type: integer
+          minimum: 0
+        durationMs:
+          type: integer
+          minimum: 0
+        scheduleDelayMs:
+          type: integer
+        errorCode:
+          type: string
+          nullable: true
+        errorMessage:
+          type: string
+          nullable: true
+
+    JobResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/Job'
+
+    JobMutationResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          required: [jobId, status, version]
+          properties:
+            jobId:
+              type: string
+              format: uuid
+            status:
+              $ref: '#/components/schemas/JobStatus'
+            version:
+              type: integer
+
+    ErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
