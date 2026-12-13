@@ -187,3 +187,12 @@ Thumbs.db
 
 # Private evidence
 evidence/private/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+*.zip
+

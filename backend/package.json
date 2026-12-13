@@ -1,0 +1,33 @@
+{
+  "name": "task-scheduling-backend",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Serverless backend for AWS Task Scheduling Platform",
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1189.0",
+    "@aws-sdk/client-scheduler": "^3.1189.0",
+    "@aws-sdk/client-sqs": "^3.1189.0",
+    "@aws-sdk/lib-dynamodb": "^3.1189.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "vitest": "^5.1.2"
+  }
+}
