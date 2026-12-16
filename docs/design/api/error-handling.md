@@ -34,6 +34,7 @@ Hệ thống sử dụng cơ chế xử lý lỗi thống nhất nhằm đảm b
 | FORBIDDEN | 403 | Không có quyền |
 | ENDPOINT_NOT_ALLOWED | 403 | Endpoint không được phép |
 | JOB_NOT_FOUND | 404 | Không tìm thấy Job |
+| ROUTE_NOT_FOUND | 404 | Không tìm thấy API route |
 | EXECUTION_NOT_FOUND | 404 | Không tìm thấy Execution |
 | VERSION_CONFLICT | 409 | Xung đột phiên bản |
 | INVALID_JOB_STATE | 409 | Trạng thái Job không hợp lệ |
@@ -192,3 +193,17 @@ Cơ chế xử lý lỗi phân biệt ba nhóm chính:
 - Lambda Asynchronous Failure.
 
 Thiết kế cần được kiểm chứng thông qua các kịch bản kiểm thử thực tế trên AWS Learner Lab.
+
+## 15. Kết quả triển khai Week 2 - Job Management API
+
+- Sử dụng AppError để chuẩn hóa lỗi nghiệp vụ.
+- Ánh xạ Application Error Code sang HTTP Status Code.
+- Sử dụng Response Utility thống nhất cho các API.
+- requestId được đặt bên trong đối tượng error khi có giá trị.
+- HTTP 204 không chứa response body.
+- Không trả về Stack Trace hoặc thông tin lỗi nội bộ cho client.
+- Lambda Handler trả về ROUTE_NOT_FOUND đối với route không được hỗ trợ.
+- Lỗi đồng bộ Scheduler được ghi nhận bằng trạng thái ERROR.
+- Compensation được thực hiện khi tạo Schedule thành công nhưng cập nhật Job thất bại.
+- Cơ chế phục hồi trạng thái trung gian chưa được triển khai đầy đủ.
+- Scheduler Service hiện sử dụng placeholder và chưa kết nối EventBridge Scheduler.

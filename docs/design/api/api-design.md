@@ -121,7 +121,7 @@ HTTP 201 Created
   "data": {
     "jobId": "550e8400-e29b-41d4-a716-446655440000",
     "status": "ACTIVE",
-    "version": 1
+    "version": 2
   }
 }
 ```
@@ -159,7 +159,7 @@ PATCH /api/v1/jobs/{jobId}
 {
   "name": "Updated Sales Report",
   "scheduleExpression": "rate(10 minutes)",
-  "version": 1
+  "version": 2
 }
 ```
 

@@ -153,3 +153,21 @@ Giới hạn số Job hoạt động ban đầu đề xuất là 10 và có th�
 Các chức năng bắt buộc được ưu tiên trong Phase 1.
 
 Pause, Resume, Manual Run, Dashboard Statistics và Demo Reports được triển khai bổ sung nếu tiến độ cho phép.
+
+## 15. Quy tắc triển khai Job Management API - Week 2
+
+- Job được khởi tạo với version bằng 1 và trạng thái CREATING.
+- Version tăng 1 sau mỗi lần cập nhật bản ghi thành công.
+- Job được tạo thành công có trạng thái ACTIVE và version bằng 2.
+- Chỉ cho phép cập nhật Job đang ở trạng thái ACTIVE.
+- PATCH thành công tăng version hai lần thông qua trạng thái UPDATING.
+- Cho phép xóa Job ở trạng thái ACTIVE, PAUSED hoặc ERROR.
+- Khi chuyển HTTP Method từ POST sang GET, requestBody cũ được loại bỏ.
+- Không chấp nhận requestBody mới đối với HTTP Method GET.
+- Giới hạn Job ACTIVE mặc định là 10, cấu hình qua MAX_ACTIVE_JOBS.
+- Kiểm tra giới hạn Job hiện tại chưa bảo đảm tính nguyên tử khi có nhiều request đồng thời.
+- Kiểm tra Cron Expression tại backend mới ở mức cơ bản.
+- EventBridge Scheduler chịu trách nhiệm xác thực biểu thức lịch đầy đủ.
+- Scheduler Service hiện là placeholder, chưa tích hợp AWS SDK.
+- Kiểm thử Job Service sử dụng Mock Repository và Mock Scheduler.
+- Chưa triển khai Job Management API lên AWS Learner Lab.

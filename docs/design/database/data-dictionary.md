@@ -12,7 +12,7 @@
 | L | List |
 | NULL | Null |
 
-## 2. Bảng TaskFlowJobs
+## 2. Bảng TaskSchedulingJobs
 
 | Trường | Kiểu | Bắt buộc | Mô tả |
 |---|---|---|---|
@@ -46,7 +46,7 @@ maxRetries không bao gồm lần thực thi đầu tiên.
 
 Ví dụ maxRetries = 2 tương ứng tối đa 3 lần thực hiện HTTP request.
 
-## 4. Bảng TaskFlowExecutions
+## 4. Bảng TaskSchedulingExecutions
 
 | Trường | Kiểu | Bắt buộc | Mô tả |
 |---|---|---|---|
@@ -131,4 +131,4 @@ Các giới hạn trên là chính sách ứng dụng đề xuất nhằm kiểm
 - Giá trị trạng thái: UPPER_SNAKE_CASE.
 - Định danh Job: UUID.
 - Tên Schedule: job-{jobId}.
-- Tên Schedule Group: taskflow-schedules.
+- Tên Schedule Group: task-scheduling-group.

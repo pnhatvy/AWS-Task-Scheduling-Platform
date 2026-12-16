@@ -7,19 +7,20 @@ Access Patterns xác định cách ứng dụng truy cập dữ liệu trước 
 
 Thiết kế ưu tiên GetItem, Query và Conditional Write thay vì sử dụng Scan không cần thiết.
 
-## 2. Access Patterns của TaskFlowJobs
+## 2. Access Patterns của TaskSchedulingJobs
 
 | Nghiệp vụ | DynamoDB Operation | Điều kiện |
 |---|---|---|
 | Tạo Job | PutItem | jobId chưa tồn tại |
-| Xem chi tiết Job | GetItem | jobId |
-| Lấy danh sách Job | Scan | Phân trang |
-| Cập nhật Job | UpdateItem | jobId và version |
-| Cập nhật trạng thái | UpdateItem | jobId và trạng thái hợp lệ |
-| Xóa logic Job | UpdateItem | jobId |
-| Đọc cấu hình khi thực thi | GetItem | jobId |
+| Xem chi tiết Job | GetItem | jobId, ConsistentRead |
+| Lấy danh sách Job | Scan | Phân trang, loại trừ DELETED |
+| Cập nhật Job | PutItem | jobId, version và status hiện tại |
+| Cập nhật trạng thái | PutItem | Conditional Write |
+| Xóa logic Job | PutItem | Trạng thái DELETING và version hợp lệ |
+| Đếm Job đang hoạt động | Scan | Select COUNT, status ACTIVE |
+| Đọc cấu hình khi thực thi | GetItem | jobId, dự kiến Task 6 |
 
-## 3. Access Patterns của TaskFlowExecutions
+## 3. Access Patterns của TaskSchedulingExecutions
 
 | Nghiệp vụ | DynamoDB Operation | Điều kiện |
 |---|---|---|

@@ -1,0 +1,38 @@
+export const JOB_LIMITS = Object.freeze({
+  NAME_MIN_LENGTH: 1,
+  NAME_MAX_LENGTH: 100,
+  DESCRIPTION_MAX_LENGTH: 500,
+
+  REQUEST_BODY_MAX_BYTES: 16 * 1024,
+
+  TIMEOUT_MIN_MS: 1000,
+  TIMEOUT_MAX_MS: 10000,
+  TIMEOUT_DEFAULT_MS: 5000,
+
+  MAX_RETRIES_MIN: 0,
+  MAX_RETRIES_MAX: 2,
+  MAX_RETRIES_DEFAULT: 2,
+
+  BASE_DELAY_MIN_MS: 500,
+  BASE_DELAY_MAX_MS: 2000,
+  BASE_DELAY_DEFAULT_MS: 1000,
+
+  DEFAULT_TIMEZONE: "Asia/Ho_Chi_Minh",
+  DEFAULT_MAX_ACTIVE_JOBS: 10,
+
+  INITIAL_VERSION: 1,
+});
+
+export const PAGINATION_LIMITS = Object.freeze({
+  MIN_LIMIT: 1,
+  MAX_LIMIT: 100,
+  DEFAULT_LIMIT: 20,
+});
+
+export const RESOURCE_DEFAULTS = Object.freeze({
+  REGION: "us-east-1",
+  JOBS_TABLE: "TaskSchedulingJobs",
+  EXECUTIONS_TABLE: "TaskSchedulingExecutions",
+  SCHEDULE_GROUP: "task-scheduling-group",
+  DLQ_NAME: "task-scheduling-dlq",
+});

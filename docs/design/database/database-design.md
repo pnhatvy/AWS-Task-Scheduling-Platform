@@ -23,11 +23,11 @@ DynamoDB được lựa chọn vì phù hợp với kiến trúc Serverless, h�
 
 | Tên bảng | Mục đích | Phạm vi |
 |---|---|---|
-| TaskFlowJobs | Lưu cấu hình tác vụ | Bắt buộc |
-| TaskFlowExecutions | Lưu lịch sử thực thi | Bắt buộc |
+| TaskSchedulingJobs | Lưu cấu hình tác vụ | Bắt buộc |
+| TaskSchedulingExecutions | Lưu lịch sử thực thi | Bắt buộc |
 | TaskFlowDemoReports | Lưu báo cáo giả lập | Bổ sung |
 
-## 4. Bảng TaskFlowJobs
+## 4. Bảng TaskSchedulingJobs
 
 ### Cấu hình
 
@@ -62,13 +62,13 @@ DynamoDB được lựa chọn vì phù hợp với kiến trúc Serverless, h�
   "timezone": "Asia/Ho_Chi_Minh",
   "status": "ACTIVE",
   "scheduleName": "job-550e8400-e29b-41d4-a716-446655440000",
-  "scheduleGroup": "taskflow-schedules",
+  "scheduleGroup": "task-scheduling-group",
   "retryPolicy": {
     "maxRetries": 2,
     "baseDelayMs": 1000
   },
   "timeoutMs": 5000,
-  "version": 1,
+  "version": 2,
   "createdAt": "2026-12-11T03:00:00Z",
   "updatedAt": "2026-12-11T03:00:00Z"
 }
@@ -76,7 +76,7 @@ DynamoDB được lựa chọn vì phù hợp với kiến trúc Serverless, h�
 
 Endpoint trên chỉ là dữ liệu minh họa và phải được thay bằng endpoint thuộc quyền sở hữu của nhóm khi triển khai.
 
-## 5. Bảng TaskFlowExecutions
+## 5. Bảng TaskSchedulingExecutions
 
 ### Cấu hình
 
@@ -143,7 +143,7 @@ Bảng này không thuộc yêu cầu bắt buộc và có thể được triể
 
 Một Job có thể có nhiều Execution.
 
-TaskFlowJobs (1) ---- (N) TaskFlowExecutions
+TaskSchedulingJobs (1) ---- (N) TaskSchedulingExecutions
 
 Hai bảng liên kết thông qua jobId.
 

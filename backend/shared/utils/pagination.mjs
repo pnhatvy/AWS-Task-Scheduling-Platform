@@ -1,0 +1,36 @@
+import { z } from "zod";
+
+import { ERROR_CODE } from "../constants/error-codes.mjs";
+import { AppError } from "./app-error.mjs";
+
+const jobCursorSchema = z.strictObject({
+  jobId: z.uuid(),
+});
+
+export function encodeCursor(key) {
+  if (!key) {
+    return null;
+  }
+
+  return Buffer.from(JSON.stringify(key), "utf8").toString("base64url");
+}
+
+export function decodeJobCursor(cursor) {
+  if (cursor === undefined || cursor === null) {
+    return undefined;
+  }
+
+  try {
+    if (typeof cursor !== "string" || cursor.length > 1024 || !/^[A-Za-z0-9_-]+$/.test(cursor)) {
+      throw new Error("Invalid cursor");
+    }
+
+    const decoded = Buffer.from(cursor, "base64url").toString("utf8");
+
+    const key = JSON.parse(decoded);
+
+    return jobCursorSchema.parse(key);
+  } catch {
+    throw new AppError(ERROR_CODE.INVALID_CURSOR, "Invalid pagination cursor");
+  }
+}
