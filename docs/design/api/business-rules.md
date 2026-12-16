@@ -168,6 +168,38 @@ Pause, Resume, Manual Run, Dashboard Statistics và Demo Reports được triể
 - Kiểm tra giới hạn Job hiện tại chưa bảo đảm tính nguyên tử khi có nhiều request đồng thời.
 - Kiểm tra Cron Expression tại backend mới ở mức cơ bản.
 - EventBridge Scheduler chịu trách nhiệm xác thực biểu thức lịch đầy đủ.
-- Scheduler Service hiện là placeholder, chưa tích hợp AWS SDK.
+- Scheduler Service implements AWS SDK v3 commands for dynamic schedules.
 - Kiểm thử Job Service sử dụng Mock Repository và Mock Scheduler.
 - Chưa triển khai Job Management API lên AWS Learner Lab.
+
+## 16. Dynamic Schedule Management Rules
+
+### Schedule identity
+
+- Schedule name: job-{jobId}.
+- Schedule group: task-scheduling-group by default.
+- Create client token: jobId.
+- Update client token: jobId-version.
+- Delete client token: delete-jobId.
+- Only us-east-1 and us-west-2 are supported.
+- Worker, LabRole and DLQ ARNs must belong to the same account.
+- Worker and DLQ ARNs must match the configured region.
+
+### Job and schedule states
+
+| Operation | Intermediate state | Final state |
+|---|---|---|
+| Create | CREATING / UNKNOWN | ACTIVE / DISABLED |
+| Update | UPDATING / UNKNOWN | ACTIVE / DISABLED |
+| Delete | DELETING / UNKNOWN | DELETED / DELETED |
+| Scheduler failure | Intermediate state | ERROR / UNKNOWN if persisted |
+
+- Job status and schedule state are separate attributes.
+- ACTIVE does not imply that the schedule is ENABLED.
+- The current builder always creates or updates DISABLED schedules.
+- ENABLED is reserved for subsequent Worker integration.
+- Scheduler delivery retry is separate from HTTP execution retry.
+- Finalization recovery verifies the stored version, status,
+  scheduleState and scheduleArn.
+- An ambiguous database failure must not trigger blind schedule deletion.
+- Automatic reconciliation is not yet implemented.

@@ -121,6 +121,7 @@ HTTP 201 Created
   "data": {
     "jobId": "550e8400-e29b-41d4-a716-446655440000",
     "status": "ACTIVE",
+    "scheduleState": "DISABLED",
     "version": 2
   }
 }
@@ -250,3 +251,16 @@ Endpoint reports là chức năng bổ sung.
 REST API được thiết kế để đáp ứng các chức năng bắt buộc của Phase 1.
 
 Các endpoint và cấu trúc dữ liệu sẽ được triển khai, kiểm thử và điều chỉnh trên AWS Learner Lab.
+
+## 15. Dynamic Schedule Management - Week 2
+
+- Scheduler Service implements CreateSchedule, UpdateSchedule
+  and DeleteSchedule using AWS SDK v3.
+- Job responses include scheduleState and scheduleArn when available.
+- ACTIVE indicates successful Job finalization.
+- DISABLED indicates that the schedule cannot trigger the Worker.
+- Schedule creation and updates currently use DISABLED.
+- Schedule activation is deferred until Worker integration.
+- Deleting an already absent schedule is treated as successful.
+- Job deletion preserves execution history.
+- AWS integration testing remains pending.

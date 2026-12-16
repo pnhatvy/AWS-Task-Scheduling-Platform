@@ -46,7 +46,9 @@ describe("Job Mutation Service", () => {
     };
 
     scheduler = {
-      updateSchedule: vi.fn().mockResolvedValue(undefined),
+      updateSchedule: vi.fn().mockResolvedValue({
+        scheduleArn: "arn:aws:scheduler:us-east-1:123456789012:schedule/test-schedules/test-job",
+      }),
       deleteSchedule: vi.fn().mockResolvedValue(undefined),
     };
 

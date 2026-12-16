@@ -36,3 +36,12 @@ export const RESOURCE_DEFAULTS = Object.freeze({
   SCHEDULE_GROUP: "task-scheduling-group",
   DLQ_NAME: "task-scheduling-dlq",
 });
+
+export const SCHEDULER_LIMITS = Object.freeze({
+  MAXIMUM_EVENT_AGE_SECONDS: 300,
+  MAXIMUM_RETRY_ATTEMPTS: 2,
+
+  FLEXIBLE_TIME_WINDOW_MODE: "OFF",
+
+  ACTION_AFTER_COMPLETION: "NONE",
+});

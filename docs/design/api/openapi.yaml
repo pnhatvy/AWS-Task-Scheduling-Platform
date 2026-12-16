@@ -8,7 +8,9 @@ info:
 
     Week 2 implementation status:
     - Job Management API implemented and unit tested locally.
-    - Dynamic Scheduler integration pending.
+    - Dynamic Scheduler implemented and unit tested locally.
+    - Dynamic schedules remain DISABLED pending Worker integration.
+    - AWS integration testing pending.
     - Execution History API pending.
     - Authentication and CORS pending.
     - Job Management API not yet deployed to AWS.
@@ -23,6 +25,10 @@ tags:
     description: Job management
   - name: Executions
     description: Job execution history
+
+# Authentication is not implemented yet.
+# Local development only.
+security: []
 
 paths:
   /jobs:
@@ -53,6 +59,8 @@ paths:
                       nextCursor:
                         type: string
                         nullable: true
+        '400':
+          $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
 
@@ -348,6 +356,13 @@ components:
               type: string
             scheduleGroup:
               type: string
+            scheduleArn:
+              type: string
+              description: EventBridge schedule ARN when available
+            scheduleState:
+              type: string
+              enum: [UNKNOWN, DISABLED, ENABLED, DELETED]
+              description: Last recorded schedule state, not a live AWS status
             version:
               type: integer
               minimum: 1
@@ -420,24 +435,6 @@ components:
           type: boolean
         data:
           $ref: '#/components/schemas/Job'
-
-    JobMutationResponse:
-      type: object
-      required: [success, data]
-      properties:
-        success:
-          type: boolean
-        data:
-          type: object
-          required: [jobId, status, version]
-          properties:
-            jobId:
-              type: string
-              format: uuid
-            status:
-              $ref: '#/components/schemas/JobStatus'
-            version:
-              type: integer
 
     ErrorResponse:
       type: object

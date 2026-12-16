@@ -27,6 +27,8 @@
 | status | S | Có | Trạng thái Job |
 | scheduleName | S | Có | Tên EventBridge Schedule |
 | scheduleGroup | S | Có | Tên Schedule Group |
+| scheduleArn | S | No | EventBridge Schedule ARN when available |
+| scheduleState | S | Yes* | Last recorded schedule state |
 | retryPolicy | M | Có | Chính sách retry |
 | timeoutMs | N | Có | HTTP timeout |
 | version | N | Có | Phiên bản dữ liệu |
@@ -132,3 +134,20 @@ Các giới hạn trên là chính sách ứng dụng đề xuất nhằm kiểm
 - Định danh Job: UUID.
 - Tên Schedule: job-{jobId}.
 - Tên Schedule Group: task-scheduling-group.
+
+## 10. Schedule State - Week 2
+
+| Value | Description |
+|---|---|
+| UNKNOWN | Schedule state is not confirmed |
+| DISABLED | Schedule is configured but cannot trigger the Worker |
+| ENABLED | Reserved for subsequent schedule activation |
+| DELETED | Schedule deletion has been completed |
+
+* scheduleState is initialized for newly created Jobs.
+  Older records may not contain this attribute.
+
+scheduleArn is optional and is stored after successful schedule
+creation or update. It may remain in a soft-deleted record.
+
+These attributes are application metadata, not live AWS status.

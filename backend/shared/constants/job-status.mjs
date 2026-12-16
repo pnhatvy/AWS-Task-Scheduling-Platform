@@ -19,3 +19,10 @@ export const HTTP_METHOD = Object.freeze({
   GET: "GET",
   POST: "POST",
 });
+
+export const SCHEDULE_STATE = Object.freeze({
+  UNKNOWN: "UNKNOWN",
+  DISABLED: "DISABLED",
+  ENABLED: "ENABLED",
+  DELETED: "DELETED",
+});

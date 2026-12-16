@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 
 import { loadConfig } from "../config/env.mjs";
-import { JOB_STATUS } from "../constants/job-status.mjs";
+import { JOB_STATUS, SCHEDULE_STATE } from "../constants/job-status.mjs";
 import { JOB_LIMITS } from "../constants/limits.mjs";
 import { ERROR_CODE } from "../constants/error-codes.mjs";
 
 import { JobRepository } from "../repositories/job.repository.mjs";
 import { SchedulerService } from "./scheduler.service.mjs";
 import { AppError } from "../utils/app-error.mjs";
+import { mapSchedulerError } from "../utils/scheduler-error.mjs";
+import { recoverFinalizedJob } from "../utils/job-recovery.mjs";
 
 import {
   validateCreateJob,
@@ -21,11 +23,42 @@ export class JobService {
   constructor({
     config = loadConfig(),
     repository = new JobRepository({ config }),
-    scheduler = new SchedulerService(),
+    scheduler = new SchedulerService({ config }),
   } = {}) {
     this.config = config;
     this.repository = repository;
     this.scheduler = scheduler;
+  }
+
+  async recordScheduleFailure(job, operation, error) {
+    const mappedError = mapSchedulerError(error, operation);
+
+    const messages = {
+      create: "Schedule creation failed",
+      update: "Schedule update failed",
+      delete: "Schedule deletion failed",
+    };
+
+    try {
+      await this.repository.update(
+        {
+          ...job,
+          status: JOB_STATUS.ERROR,
+          scheduleState: SCHEDULE_STATE.UNKNOWN,
+          lastError: messages[operation],
+        },
+        job.version,
+        job.status,
+      );
+    } catch {
+      console.error("Failed to persist scheduler error", {
+        jobId: job.jobId,
+        operation,
+        errorCode: mappedError.code,
+      });
+    }
+
+    throw mappedError;
   }
 
   async createJob(input) {
@@ -44,6 +77,7 @@ export class JobService {
       ...data,
       jobId,
       status: JOB_STATUS.CREATING,
+      scheduleState: SCHEDULE_STATE.UNKNOWN,
       scheduleName: `job-${jobId}`,
       scheduleGroup: this.config.scheduleGroup,
       version: JOB_LIMITS.INITIAL_VERSION,
@@ -53,20 +87,12 @@ export class JobService {
 
     await this.repository.create(job);
 
-    try {
-      await this.scheduler.createSchedule(job);
-    } catch (error) {
-      await this.repository.update(
-        {
-          ...job,
-          status: JOB_STATUS.ERROR,
-          lastError: "Schedule creation failed",
-        },
-        job.version,
-        JOB_STATUS.CREATING,
-      );
+    let schedule;
 
-      throw new AppError(ERROR_CODE.SCHEDULER_ERROR, "Schedule creation failed", { cause: error });
+    try {
+      schedule = await this.scheduler.createSchedule(job);
+    } catch (error) {
+      await this.recordScheduleFailure(job, "create", error);
     }
 
     try {
@@ -74,18 +100,23 @@ export class JobService {
         {
           ...job,
           status: JOB_STATUS.ACTIVE,
+          scheduleArn: schedule.scheduleArn,
+          scheduleState: SCHEDULE_STATE.DISABLED,
         },
         job.version,
         JOB_STATUS.CREATING,
       );
     } catch (error) {
-      try {
-        await this.scheduler.deleteSchedule(job);
-      } catch {
-        console.error("Schedule compensation failed", { jobId });
-      }
-
-      throw error;
+      return recoverFinalizedJob({
+        repository: this.repository,
+        jobId,
+        expectedVersion: job.version + 1,
+        expectedStatus: JOB_STATUS.ACTIVE,
+        expectedScheduleState: SCHEDULE_STATE.DISABLED,
+        expectedScheduleArn: schedule.scheduleArn,
+        operation: "create",
+        originalError: error,
+      });
     }
   }
 
@@ -147,36 +178,44 @@ export class JobService {
       {
         ...validated,
         status: JOB_STATUS.UPDATING,
+        scheduleState: SCHEDULE_STATE.UNKNOWN,
       },
       version,
       JOB_STATUS.ACTIVE,
     );
 
+    let schedule;
+
     try {
-      await this.scheduler.updateSchedule(updating);
+      schedule = await this.scheduler.updateSchedule(updating);
     } catch (error) {
-      await this.repository.update(
+      await this.recordScheduleFailure(updating, "update", error);
+    }
+
+    try {
+      return await this.repository.update(
         {
           ...updating,
-          status: JOB_STATUS.ERROR,
-          lastError: "Schedule update failed",
+          status: JOB_STATUS.ACTIVE,
+          scheduleArn: schedule.scheduleArn,
+          scheduleState: SCHEDULE_STATE.DISABLED,
+          lastError: undefined,
         },
         updating.version,
         JOB_STATUS.UPDATING,
       );
-
-      throw new AppError(ERROR_CODE.SCHEDULER_ERROR, "Schedule update failed", { cause: error });
+    } catch (error) {
+      return recoverFinalizedJob({
+        repository: this.repository,
+        jobId,
+        expectedVersion: updating.version + 1,
+        expectedStatus: JOB_STATUS.ACTIVE,
+        expectedScheduleState: SCHEDULE_STATE.DISABLED,
+        expectedScheduleArn: schedule.scheduleArn,
+        operation: "update",
+        originalError: error,
+      });
     }
-
-    return this.repository.update(
-      {
-        ...updating,
-        status: JOB_STATUS.ACTIVE,
-        lastError: undefined,
-      },
-      updating.version,
-      JOB_STATUS.UPDATING,
-    );
   }
 
   async deleteJob(jobId) {
@@ -195,6 +234,7 @@ export class JobService {
       {
         ...current,
         status: JOB_STATUS.DELETING,
+        scheduleState: SCHEDULE_STATE.UNKNOWN,
       },
       current.version,
       current.status,
@@ -203,19 +243,28 @@ export class JobService {
     try {
       await this.scheduler.deleteSchedule(deleting);
     } catch (error) {
-      await this.repository.update(
-        {
-          ...deleting,
-          status: JOB_STATUS.ERROR,
-          lastError: "Schedule deletion failed",
-        },
-        deleting.version,
-        JOB_STATUS.DELETING,
-      );
-
-      throw new AppError(ERROR_CODE.SCHEDULER_ERROR, "Schedule deletion failed", { cause: error });
+      await this.recordScheduleFailure(deleting, "delete", error);
     }
 
-    await this.repository.softDelete(deleting, deleting.version);
+    try {
+      await this.repository.softDelete(
+        {
+          ...deleting,
+          scheduleState: SCHEDULE_STATE.DELETED,
+        },
+        deleting.version,
+      );
+    } catch (error) {
+      await recoverFinalizedJob({
+        repository: this.repository,
+        jobId,
+        expectedVersion: deleting.version + 1,
+        expectedStatus: JOB_STATUS.DELETED,
+        expectedScheduleState: SCHEDULE_STATE.DELETED,
+        expectedScheduleArn: deleting.scheduleArn,
+        operation: "delete",
+        originalError: error,
+      });
+    }
   }
 }

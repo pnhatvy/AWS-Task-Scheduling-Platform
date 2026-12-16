@@ -61,6 +61,7 @@ DynamoDB được lựa chọn vì phù hợp với kiến trúc Serverless, h�
   "scheduleExpression": "cron(0 7 * * ? *)",
   "timezone": "Asia/Ho_Chi_Minh",
   "status": "ACTIVE",
+  "scheduleState": "DISABLED",
   "scheduleName": "job-550e8400-e29b-41d4-a716-446655440000",
   "scheduleGroup": "task-scheduling-group",
   "retryPolicy": {
@@ -223,3 +224,25 @@ Thiết kế sử dụng hai bảng DynamoDB chính để đáp ứng chức nă
 Bảng DemoReports được xem xét nhằm hỗ trợ kịch bản minh họa.
 
 Thiết kế sẽ được kiểm chứng và điều chỉnh trong quá trình triển khai thực tế trên AWS Learner Lab.
+
+## 14. Job-Schedule Consistency - Week 2
+
+TaskSchedulingJobs includes scheduleArn and scheduleState.
+
+No changes to DynamoDB partition keys, sort keys or indexes
+are required for these attributes.
+
+Job lifecycle status is independent of the recorded schedule state.
+
+Conditional writes and version checks protect Job transitions.
+Create and update finalize with ACTIVE / DISABLED.
+Delete finalizes with DELETED / DELETED.
+
+If the final write fails, the recovery utility verifies whether
+the expected state has already been persisted.
+
+Unresolved failures require reconciliation. No automatic
+reconciliation process or cross-service atomic transaction
+is currently implemented.
+
+The Worker must be upgraded before dynamic schedules are enabled.

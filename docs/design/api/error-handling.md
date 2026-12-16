@@ -204,6 +204,42 @@ Thiết kế cần được kiểm chứng thông qua các kịch bản kiểm t
 - Không trả về Stack Trace hoặc thông tin lỗi nội bộ cho client.
 - Lambda Handler trả về ROUTE_NOT_FOUND đối với route không được hỗ trợ.
 - Lỗi đồng bộ Scheduler được ghi nhận bằng trạng thái ERROR.
-- Compensation được thực hiện khi tạo Schedule thành công nhưng cập nhật Job thất bại.
+- Ambiguous final database writes are verified through Job finalization recovery instead of blind schedule deletion.
 - Cơ chế phục hồi trạng thái trung gian chưa được triển khai đầy đủ.
-- Scheduler Service hiện sử dụng placeholder và chưa kết nối EventBridge Scheduler.
+- Scheduler Service uses AWS SDK v3; AWS integration testing remains pending.
+
+## 16. Scheduler Error Mapping
+
+| AWS exception | Application error | HTTP |
+|---|---|---|
+| AccessDeniedException | SERVICE_UNAVAILABLE | 503 |
+| ThrottlingException | SERVICE_UNAVAILABLE | 503 |
+| InternalServerException | SERVICE_UNAVAILABLE | 503 |
+| ServiceQuotaExceededException | SERVICE_UNAVAILABLE | 503 |
+| Other unmapped errors | SCHEDULER_ERROR | 502 |
+| ResourceNotFoundException during delete | Successful deletion | 204 |
+
+Existing AppError instances retain their original error code.
+
+Scheduler failures attempt to persist ERROR and UNKNOWN states.
+If error persistence fails, the original mapped error is preserved
+and a diagnostic message is logged.
+
+## 17. Job Finalization Recovery
+
+After a failed final database write, the recovery utility reads
+the current Job and verifies:
+
+- Expected version.
+- Expected Job status.
+- Expected scheduleState.
+- Expected scheduleArn.
+
+If all values match, the finalized record is accepted.
+
+If verification fails, the original error is propagated and
+a reconciliation-required message is logged.
+
+This mechanism does not query the actual AWS schedule state,
+perform automatic reconciliation or guarantee atomic updates
+across DynamoDB and EventBridge Scheduler.

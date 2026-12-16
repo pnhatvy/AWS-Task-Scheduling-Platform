@@ -562,3 +562,76 @@ quy trình triển khai, xác minh và dọn tài nguyên.
 
 Kết quả tạo nền tảng cho việc phát triển Job Management API,
 Dynamic Schedule Management và các chức năng tiếp theo.
+
+## 23. Dynamic Schedule Management - Local Implementation
+
+| Configuration | Value |
+|---|---|
+| SDK | AWS SDK for JavaScript v3 |
+| Operations | CreateSchedule, UpdateSchedule, DeleteSchedule |
+| Schedule name | job-{jobId} |
+| Schedule group | task-scheduling-group |
+| Schedule expression | Rate or Cron |
+| Default timezone | Asia/Ho_Chi_Minh |
+| Flexible time window | OFF |
+| Schedule state | DISABLED |
+| Target | task-scheduling-worker |
+| Execution role | LabRole |
+| Maximum event age | 300 seconds |
+| Maximum retry attempts | 2 |
+| Dead-letter queue | task-scheduling-dlq |
+| Action after completion | NONE |
+
+### Required scheduler configuration
+
+| Environment variable | Purpose |
+|---|---|
+| WORKER_ARN | Worker Lambda ARN |
+| SCHEDULER_ROLE_ARN | Existing LabRole ARN |
+| DLQ_ARN | SQS dead-letter queue ARN |
+| SCHEDULE_GROUP | EventBridge schedule group |
+
+### Target payload
+
+```json
+{
+  "jobId": "example-job-id",
+  "scheduledAt": "<aws.scheduler.scheduled-time>",
+  "schedulerExecutionId": "<aws.scheduler.execution-id>"
+}
+```
+
+### Implementation status
+
+- Scheduler client and service implemented locally.
+- Schedule identity and resource configuration validated.
+- AWS error mapping and Job finalization recovery implemented.
+- Dynamic schedules remain DISABLED.
+- Job Management API has not been deployed.
+- Actual AWS schedule CRUD testing remains pending.
+- No additional AWS resources were created during Task 5.
+
+## 24. Backend Implementation Evidence
+
+| Evidence range | Content |
+|---|---|
+| 53-60 | Job Management API |
+| 61-62 | Dynamic Scheduler implementation |
+| 63 | Scheduler unit tests |
+| 64 | Job state consistency |
+| 65 | Backend quality checks |
+| 66 | Lambda build result |
+
+### Local quality results
+
+| Check | Result |
+|---|---|
+| Unit test files | 20/20 passed |
+| Unit tests | 293/293 passed |
+| Scheduler-related tests | 103/103 passed |
+| Prettier | Passed |
+| ESLint | Passed |
+| Lambda build | 3/3 successful |
+
+These results describe local testing and do not constitute
+AWS integration test results.

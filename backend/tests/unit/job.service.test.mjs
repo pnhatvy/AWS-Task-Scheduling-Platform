@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JobService } from "../../shared/services/job.service.mjs";
-import { SchedulerService } from "../../shared/services/scheduler.service.mjs";
 
 const jobId = "550e8400-e29b-41d4-a716-446655440000";
 
@@ -36,8 +35,12 @@ describe("Job Service", () => {
     };
 
     scheduler = {
-      createSchedule: vi.fn().mockResolvedValue(undefined),
-      updateSchedule: vi.fn().mockResolvedValue(undefined),
+      createSchedule: vi.fn().mockResolvedValue({
+        scheduleArn: "arn:aws:scheduler:us-east-1:123456789012:schedule/test-schedules/test-job",
+      }),
+      updateSchedule: vi.fn().mockResolvedValue({
+        scheduleArn: "arn:aws:scheduler:us-east-1:123456789012:schedule/test-schedules/test-job",
+      }),
       deleteSchedule: vi.fn().mockResolvedValue(undefined),
     };
 
@@ -116,12 +119,12 @@ describe("Job Service", () => {
     );
   });
 
-  it("compensates when final database update fails", async () => {
+  it("does not blindly delete a schedule when final database update fails", async () => {
     repository.update.mockRejectedValue(new Error("Database update failed"));
 
     await expect(service.createJob(input)).rejects.toThrow();
 
-    expect(scheduler.deleteSchedule).toHaveBeenCalledTimes(1);
+    expect(scheduler.deleteSchedule).not.toHaveBeenCalled();
   });
 
   it("retrieves an existing job", async () => {
@@ -200,17 +203,4 @@ describe("Job Service", () => {
 
     expect(repository.list).not.toHaveBeenCalled();
   });
-});
-
-describe("Scheduler Service Placeholder", () => {
-  it.each(["createSchedule", "updateSchedule", "deleteSchedule"])(
-    "does not simulate success for %s",
-    async (method) => {
-      const scheduler = new SchedulerService();
-
-      await expect(scheduler[method]()).rejects.toMatchObject({
-        code: "SERVICE_UNAVAILABLE",
-      });
-    },
-  );
 });

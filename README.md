@@ -91,7 +91,7 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 | Backend Standardization | Completed |
 | AWS Foundation Redeployment | Completed |
 | Job Management API | Local implementation completed |
-| Dynamic Schedule Management | Pending |
+| Dynamic Schedule Management | Local implementation completed |
 | Worker Upgrade | Pending |
 | Execution History API | Pending |
 | UI/UX Design | Pending |
@@ -99,9 +99,15 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 | System Integration | Pending |
 | Integration Testing | Pending |
 
-The Job Management API has been implemented and unit tested
-locally. Actual EventBridge Scheduler integration and AWS
-deployment are pending.
+The Job Management API and Dynamic Schedule Management have
+been implemented and unit tested locally.
+
+Scheduler Service uses AWS SDK v3 to create, update and delete
+EventBridge schedules. Schedules remain DISABLED until the
+Worker upgrade and AWS integration are completed.
+
+Job finalization recovery is implemented. Automatic state
+reconciliation and AWS integration testing remain pending.
 
 ## 9. Backend Development
 
@@ -130,8 +136,8 @@ deployment are pending.
 
 | Metric | Result |
 |---|---|
-| Unit Test Files | 13/13 passed |
-| Unit Tests | 193/193 passed |
+| Unit Test Files | 20/20 passed |
+| Unit Tests | 293/293 passed |
 | ESLint | Passed |
 | Prettier | Passed |
 | Lambda Build | 3/3 successful |
@@ -148,7 +154,7 @@ deployment are pending.
 
 ### Current Limitations
 
-- Scheduler Service is a placeholder.
+- Dynamic schedules remain DISABLED until Worker integration.
 - Job Management API has not been deployed to AWS.
 - Active job quota checking is not atomic.
 - Cron validation is preliminary.
