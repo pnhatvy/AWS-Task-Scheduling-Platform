@@ -454,3 +454,486 @@ End Lab không đồng nghĩa với việc tất cả tài nguyên đã được
 Quy trình triển khai cho phép tái tạo các thành phần AWS Foundation, kiểm thử khả năng thực thi HTTP, xử lý retry, lưu lịch sử, chuyển thông tin thất bại đến SQS và tự động thực thi công việc bằng EventBridge Scheduler.
 
 Đây là quy trình triển khai thủ công phục vụ giai đoạn đầu của dự án. Infrastructure as Code sẽ được hoàn thiện trong giai đoạn phát triển tiếp theo.
+
+
+---
+
+# Week 2 — CLI-based Deployment Automation
+
+## 17. Mục đích
+
+Chuẩn hóa quy trình triển khai AWS Foundation bằng
+AWS CLI và PowerShell nhằm giảm thao tác thủ công,
+hạn chế sai sót cấu hình và tăng khả năng tái sử dụng.
+
+## 18. Điều kiện triển khai
+
+- Windows PowerShell.
+- Git.
+- Node.js tương thích với backend/package.json.
+- npm.
+- AWS CLI v2.
+- AWS Academy Learner Lab đang hoạt động.
+- AWS temporary credentials còn hiệu lực.
+- Region us-east-1.
+- IAM LabRole có sẵn.
+- Source code và package-lock.json đầy đủ.
+
+Không sử dụng AWS Account cá nhân.
+
+Không tạo IAM Role hoặc IAM User mới.
+
+## 19. Kết nối AWS CLI
+
+### 19.1. Khởi động Learner Lab
+
+1. Truy cập AWS Academy Learner Lab.
+2. Chọn Start Lab.
+3. Chờ trạng thái AWS chuyển sang hoạt động.
+4. Mở AWS Details.
+5. Lấy AWS CLI temporary credentials.
+
+### 19.2. Cấu hình Credentials
+
+Lưu temporary credentials vào AWS credentials file
+bên ngoài thư mục dự án.
+
+Windows credentials location:
+
+```text
+%USERPROFILE%\.aws\credentials
+```
+
+Không đưa access key, secret key hoặc session token
+vào source code, tài liệu hoặc GitHub.
+
+### 19.3. Xác minh kết nối
+
+```powershell
+aws configure set region us-east-1
+aws configure set output json
+aws sts get-caller-identity
+aws iam get-role --role-name LabRole
+```
+
+Kiểm tra Account ID đúng với Learner Lab đang hoạt động.
+
+Không tiếp tục triển khai nếu sử dụng sai tài khoản.
+
+## 20. Backend Preparation
+
+Tại thư mục gốc dự án:
+
+```powershell
+cd backend
+npm ci
+npm run format:check
+npm run lint
+npm test
+npm run build
+```
+
+Build script:
+
+backend/scripts/build.mjs
+
+Deployment packages được tạo từ các thư mục:
+
+- backend/dist/demo-api/
+- backend/dist/worker/
+
+Quay lại thư mục gốc:
+
+```powershell
+cd ..
+```
+
+## 21. Infrastructure Scripts
+
+```text
+infrastructure/
+├── aws-resources.md
+├── deployment-guide.md
+└── scripts/
+    ├── deploy-foundation.ps1
+    ├── verify-foundation.ps1
+    └── cleanup-foundation.ps1
+```
+
+## 22. Kiểm tra cú pháp Script
+
+```powershell
+Get-ChildItem infrastructure/scripts/*.ps1 |
+ForEach-Object {
+    $tokens = $null
+    $parseErrors = $null
+
+    [System.Management.Automation.Language.Parser]::ParseFile(
+        $_.FullName,
+        [ref]$tokens,
+        [ref]$parseErrors
+    ) | Out-Null
+
+    if ($_.Length -eq 0) {
+        Write-Host "[FAIL] $($_.Name): Empty file"
+    }
+    elseif ($parseErrors.Count -gt 0) {
+        Write-Host "[FAIL] $($_.Name)"
+        $parseErrors | Format-List
+    }
+    else {
+        Write-Host "[PASS] $($_.Name)"
+    }
+}
+```
+
+Syntax Check không thực thi Script và không xác nhận
+tính chính xác của toàn bộ logic triển khai.
+
+## 23. Deployment Automation
+
+### 23.1. Kiểm tra trước khi triển khai
+
+- Xác minh AWS Account ID.
+- Xác minh Region.
+- Xác minh LabRole.
+- Kiểm tra temporary credentials.
+- Kiểm tra tài nguyên hiện có.
+- Kiểm tra source code và dependencies.
+
+### 23.2. Chạy Deployment Script
+
+Lệnh sử dụng cho lần tái triển khai tiếp theo:
+
+```powershell
+powershell.exe -NoProfile -File .\infrastructure\scripts\deploy-foundation.ps1
+```
+
+Không chạy lại tùy tiện khi tài nguyên đang hoạt động.
+
+Deployment Script thực hiện:
+
+1. Xác minh AWS environment.
+2. Cài đặt dependencies.
+3. Build và đóng gói Lambda.
+4. Tạo DynamoDB tables.
+5. Tạo SQS DLQ.
+6. Tạo Lambda Demo API.
+7. Tạo API Gateway.
+8. Tạo Lambda Worker.
+9. Tạo EventBridge Schedule Group.
+10. Cấu hình CloudWatch Logs.
+
+API Gateway endpoint được lấy tự động và truyền
+vào biến môi trường DEMO_API_URL của Worker.
+
+### 23.3. Deployment Limitations
+
+Script chưa phải hệ thống Infrastructure as Code hoàn chỉnh.
+
+Script bỏ qua một số tài nguyên đã tồn tại,
+không đảm bảo tự động sửa cấu hình sai hoặc
+khôi phục đầy đủ sau lỗi triển khai.
+
+Chưa kiểm thử triển khai tự động từ môi trường trống.
+
+Test Schedule không được tạo tự động bởi Deployment Script.
+
+## 24. Infrastructure Verification
+
+Chạy:
+
+```powershell
+powershell.exe -NoProfile -File .\infrastructure\scripts\verify-foundation.ps1
+```
+
+Verification Script kiểm tra 14 nhóm cấu hình:
+
+1. IAM LabRole.
+2. DynamoDB Jobs Table.
+3. DynamoDB Executions Table.
+4. SQS Dead Letter Queue.
+5. Lambda Demo API.
+6. Lambda Worker.
+7. API Gateway HTTP API.
+8. API Gateway Routes.
+9. API Gateway Integration.
+10. API Gateway Default Stage.
+11. Worker Environment Variables.
+12. EventBridge Schedule Group.
+13. CloudWatch Demo API Retention.
+14. CloudWatch Worker Retention.
+
+Kết quả mong đợi:
+
+```text
+Total: 14
+Passed: 14
+Failed: 0
+Foundation verification PASSED.
+```
+
+Nếu có lỗi, kiểm tra cấu hình tài nguyên tương ứng
+trước khi tiếp tục kiểm thử hệ thống.
+
+Verification Script không thay thế Integration Testing.
+
+## 25. Foundation Integration Testing
+
+### 25.1. HTTP API Testing
+
+Lấy API Endpoint hiện tại:
+
+```powershell
+$apiUrl = aws apigatewayv2 get-apis `
+    --query "Items[?Name=='task-scheduling-http-api'].ApiEndpoint | [0]" `
+    --output text `
+    --region us-east-1
+```
+
+Kiểm thử:
+
+```powershell
+curl.exe -i "$apiUrl/health"
+curl.exe -i "$apiUrl/error"
+```
+
+Expected results:
+
+- GET /health: HTTP 200.
+- GET /error: HTTP 500.
+
+### 25.2. Lambda Worker Testing
+
+Tại thư mục gốc dự án:
+
+```powershell
+New-Item -ItemType Directory -Path backend/dist -Force
+```
+
+Success test:
+
+```powershell
+aws lambda invoke `
+    --function-name task-scheduling-worker `
+    --payload fileb://tests/fixtures/test-job-001.json `
+    --region us-east-1 `
+    backend/dist/worker-success-response.json
+
+Get-Content backend/dist/worker-success-response.json
+```
+
+Failure test:
+
+```powershell
+aws lambda invoke `
+    --function-name task-scheduling-worker `
+    --payload fileb://tests/fixtures/test-job-002.json `
+    --region us-east-1 `
+    backend/dist/worker-failure-response.json
+
+Get-Content backend/dist/worker-failure-response.json
+```
+
+Expected results:
+
+| Test | Status | HTTP | Attempts | Retries |
+|---|---|---|---|---|
+| Success | SUCCESS | 200 | 1 | 0 |
+| Failure | FAILED | 500 | 3 | 2 |
+
+### 25.3. DynamoDB Verification
+
+```powershell
+aws dynamodb scan `
+    --table-name TaskSchedulingExecutions `
+    --region us-east-1
+```
+
+Kiểm tra trạng thái thực thi, HTTP status code,
+attempts, retryCount và thời gian xử lý.
+
+### 25.4. SQS Verification
+
+```powershell
+$queueUrl = aws sqs get-queue-url `
+    --queue-name task-scheduling-dlq `
+    --query QueueUrl `
+    --output text `
+    --region us-east-1
+
+aws sqs receive-message `
+    --queue-url $queueUrl `
+    --max-number-of-messages 1 `
+    --visibility-timeout 0 `
+    --wait-time-seconds 5 `
+    --region us-east-1
+```
+
+Không xóa message trước khi thu thập minh chứng.
+
+### 25.5. Scheduler Testing
+
+Tạo One-time Schedule trong task-scheduling-group.
+
+| Configuration | Value |
+|---|---|
+| Schedule name | task-scheduling-test-week2 |
+| Target | task-scheduling-worker |
+| Execution role | LabRole |
+| Time zone | Asia/Ho_Chi_Minh |
+| Flexible time window | OFF |
+| Maximum event age | 300 seconds |
+| Retry attempts | 2 |
+| DLQ | task-scheduling-dlq |
+| Action after completion | NONE |
+
+Payload:
+
+```json
+{
+  "jobId": "test-scheduler-week2",
+  "path": "/health"
+}
+```
+
+Chọn thời điểm thực thi trong tương lai.
+
+Sau thời điểm thực thi, kiểm tra bản ghi
+test-scheduler-week2 trong TaskSchedulingExecutions
+và CloudWatch Logs.
+
+### 25.6. CloudWatch Verification
+
+```powershell
+aws logs tail "/aws/lambda/task-scheduling-worker" `
+    --since 10m `
+    --format short `
+    --region us-east-1
+```
+
+Kiểm tra log của lượt thực thi tương ứng.
+
+## 26. Evidence Collection
+
+Minh chứng tuần 2 được lưu tại:
+
+evidence/tuan2/
+
+Thu thập đầy đủ cấu hình, kết quả kiểm thử,
+execution history, DLQ message và CloudWatch Logs
+trước khi xóa tài nguyên.
+
+Không công khai AWS credentials, session token,
+thông tin cá nhân hoặc endpoint đang hoạt động.
+
+## 27. Cost Verification
+
+Trước khi kết thúc buổi làm việc:
+
+1. Kiểm tra AWS Academy Learner Lab budget.
+2. Ghi nhận tổng ngân sách và mức sử dụng hiển thị.
+3. Lưu minh chứng chi phí.
+4. Kiểm tra các tài nguyên đang hoạt động.
+5. Xác định tài nguyên thuộc phạm vi cleanup.
+
+Thông tin chi phí có thể được cập nhật chậm.
+
+Không kết luận chi phí thực tế bằng 0 chỉ dựa
+trên số liệu ngân sách chưa được cập nhật.
+
+## 28. Cleanup Automation
+
+### 28.1. Preview
+
+```powershell
+powershell.exe -NoProfile -File .\infrastructure\scripts\cleanup-foundation.ps1
+```
+
+Script hiển thị danh sách tài nguyên dự kiến xóa.
+
+Kiểm tra:
+
+- Đúng AWS Account.
+- Đúng Region.
+- Đúng Project tag.
+- Không có tài nguyên hệ thống.
+- Không có tài nguyên ngoài phạm vi dự án.
+
+Preview không thực hiện xóa tài nguyên.
+
+### 28.2. Execute Cleanup
+
+Chỉ thực hiện sau khi đã lưu đầy đủ dữ liệu
+cần thiết, minh chứng và kiểm tra chi phí.
+
+```powershell
+powershell.exe -NoProfile -File .\infrastructure\scripts\cleanup-foundation.ps1 -Execute
+```
+
+Script yêu cầu xác nhận theo định dạng:
+
+```text
+DELETE-<ACCOUNT_ID>
+```
+
+Dữ liệu DynamoDB, SQS messages và CloudWatch Logs
+thuộc phạm vi cleanup sẽ bị xóa.
+
+Không xác nhận nếu danh sách tài nguyên không chính xác.
+
+### 28.3. Post-cleanup Verification
+
+Chạy lại Cleanup Script ở chế độ Preview:
+
+```powershell
+powershell.exe -NoProfile -File .\infrastructure\scripts\cleanup-foundation.ps1
+```
+
+Kiểm tra lại AWS Console hoặc AWS CLI để xác nhận
+các tài nguyên thuộc dự án đã được xóa hoàn toàn.
+
+Một số thao tác xóa AWS có thể cần thời gian hoàn tất.
+
+Không xóa LabRole, default schedule group hoặc
+các tài nguyên hệ thống AWS Academy.
+
+### 28.4. End Lab
+
+Sau khi xác minh cleanup hoàn tất:
+
+1. Lưu minh chứng cuối cùng.
+2. Chọn End Lab.
+3. Xác nhận kết thúc phiên làm việc.
+4. Không tiếp tục sử dụng temporary credentials đã hết hạn.
+
+## 29. Git Version Control
+
+Kiểm tra các thay đổi trước khi commit:
+
+```powershell
+git status --short
+git diff --stat
+```
+
+Không commit:
+
+- AWS credentials.
+- Session tokens.
+- Environment files chứa secrets.
+- node_modules.
+- dist.
+- Deployment ZIP packages.
+
+Kiểm tra nội dung staged files trước khi push GitHub.
+
+## 30. Kết luận
+
+Quy trình AWS CLI và PowerShell bổ sung khả năng
+tự động hóa triển khai, xác minh và cleanup cho dự án.
+
+Các hướng dẫn triển khai thủ công của tuần 1
+được giữ lại để phục vụ đối chiếu và xử lý sự cố.
+
+Infrastructure as Code sẽ tiếp tục được hoàn thiện
+trong các giai đoạn phát triển tiếp theo.
