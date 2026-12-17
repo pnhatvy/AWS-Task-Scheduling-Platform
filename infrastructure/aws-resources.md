@@ -730,3 +730,20 @@ A temporary Lambda with activation enabled was invoked directly using AWS CLI.
 
 This test did not use API Gateway and did not verify HTTP authentication.
 The activation route remains disabled by default in the main handler.
+
+## 30. Activation HTTP API Test
+
+A temporary HTTP API and Lambda were created for activation testing.
+All test routes used AWS_IAM authorization.
+
+- An unsigned create request returned HTTP 403.
+- A signed create request returned HTTP 201 with the schedule DISABLED.
+- A signed activation request returned HTTP 200 with the Job ACTIVE
+  and its stored schedule state ENABLED.
+- A signed delete request returned HTTP 204. No schedule matching the
+  test Job name remained afterward.
+- The temporary HTTP API and Lambda were deleted.
+
+This test used AWS credentials and SigV4. It did not implement frontend
+user authentication or automatic recovery for interrupted activation.
+The main Lambda handler still disables activation by default.
