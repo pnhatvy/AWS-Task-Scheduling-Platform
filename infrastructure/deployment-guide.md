@@ -937,3 +937,58 @@ Các hướng dẫn triển khai thủ công của tuần 1
 
 Infrastructure as Code sẽ tiếp tục được hoàn thiện
 trong các giai đoạn phát triển tiếp theo.
+
+## 31. Worker Upgrade - Local Verification and Deployment Readiness
+<!-- task6-docs -->
+
+Sections 1-30 contain historical foundation deployment and test procedures.
+Do not execute their legacy Worker events or redeploy foundation packages as
+if they were current Task 6 integration tests.
+
+Current Lambda source locations:
+- backend/functions/demo-api/index.mjs
+- backend/functions/worker/index.mjs
+- backend/functions/job-api/index.mjs
+
+Run from backend for local verification:
+
+```powershell
+npm run format:check
+npm run lint
+npm test
+npm run build
+npm audit
+npm audit --omit=dev
+```
+
+Expected results at Task 6 completion: 34 test files, 629 tests, 3 builds
+and no reported npm audit vulnerabilities.
+
+Current Worker event format:
+
+```json
+{
+  "jobId": "550e8400-e29b-41d4-a716-446655440000",
+  "scheduledAt": "2026-12-17T06:00:00.000Z",
+  "schedulerExecutionId": "example-scheduler-execution"
+}
+```
+
+This is an illustrative event, not evidence of execution. The matching Job
+must exist with a valid configuration, allowed endpoint, ACTIVE status and
+ENABLED scheduleState for HTTP execution. Old path-only proof-of-concept
+events and old fixtures do not satisfy the new Worker contract.
+
+Before future AWS integration:
+1. Review infrastructure scripts, bundle all three Lambda functions and
+   configure their required environment variables.
+2. Register the required Demo API and Job API routes and verify resource
+   access using the existing LabRole.
+3. Verify Worker timeout and HTTP retry time budget, DynamoDB conditional
+   operations, and SQS DLQ delivery.
+4. Test only team-owned endpoints with a dedicated test Job.
+5. Enable dynamic schedules only after confirming the complete integration
+   configuration and test plan. Clean up project resources afterward.
+
+Do not run these AWS deployment steps as part of Task 6 documentation.
+The Worker upgrade is locally tested only; AWS integration remains pending.

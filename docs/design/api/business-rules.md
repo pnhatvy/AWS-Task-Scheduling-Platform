@@ -203,3 +203,30 @@ Pause, Resume, Manual Run, Dashboard Statistics và Demo Reports được triể
   scheduleState and scheduleArn.
 - An ambiguous database failure must not trigger blind schedule deletion.
 - Automatic reconciliation is not yet implemented.
+
+## 17. Worker Execution Rules - Week 2
+<!-- task6-docs -->
+
+These rules supersede the earlier proposed Worker retry and idempotency rules.
+
+- Event fields: jobId (UUID), scheduledAt (UTC ISO timestamp), and
+  schedulerExecutionId (nonempty string, at most 256 characters).
+- Only ACTIVE / ENABLED Jobs with valid configuration are executed.
+  Missing or inactive Jobs are skipped without an HTTP request or DLQ entry.
+- Execution identity uses the normalized jobId and scheduledAt, not the
+  scheduler delivery ID.
+- Conditional claims prevent concurrent processing of one execution key.
+  Completed or running duplicates are skipped. Stale claims (120 seconds
+  or older) or uncertain outcomes require reconciliation, not automatic replay.
+- GET may retry network errors, timeouts, 429, 500, 502, 503 and 504.
+  Other HTTP statuses do not qualify. POST is attempted at most once;
+  the Idempotency-Key is stable but is not an exactly-once guarantee.
+- maxRetries: 0-2 (default 2); timeoutMs: 1000-10000 (default 5000);
+  baseDelayMs: 500-2000 (default 1000).
+- Backoff is bounded by the remaining Lambda time budget, with a 10-second
+  reserve heuristic. No Retry-After or jitter implementation.
+- Redirects are not followed; redirect failures may be classified as network
+  failures. Request and response bodies are not saved in execution history.
+- FAILED must be persisted before sending the application DLQ message.
+- attemptCount can include an attempt reserved before the HTTP request.
+- Schedule activation is deferred to AWS system integration.

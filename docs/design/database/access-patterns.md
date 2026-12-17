@@ -116,3 +116,19 @@ Các chức năng thống kê toàn hệ thống cần được đánh giá riê
 Access Patterns hiện tại đáp ứng các chức năng quản lý Job và truy vấn lịch sử thực thi trong phạm vi Phase 1.
 
 Thiết kế sẽ được đánh giá lại khi triển khai và kiểm thử với dữ liệu thực tế.
+
+## 12. Worker Access Patterns - Week 2
+<!-- task6-docs -->
+
+| Operation | Table | Condition / purpose |
+|---|---|---|
+| Load Job | TaskSchedulingJobs | GetItem by jobId, consistent read |
+| Claim execution | TaskSchedulingExecutions | Conditional PutItem; key absent |
+| Check existing execution | TaskSchedulingExecutions | GetItem by jobId and executionKey |
+| Record running/retrying attempt | TaskSchedulingExecutions | Conditional UpdateItem using ownerToken, revision and expected state |
+| Finalize SUCCESS / FAILED | TaskSchedulingExecutions | Conditional UpdateItem using current ownership and state |
+
+No changes to table keys or indexes are needed for these Worker patterns.
+Do not automatically claim an old RUNNING/RETRYING record again.
+Query-based execution history REST endpoints remain a subsequent task.
+DynamoDB status persistence and SQS send are not one atomic operation.

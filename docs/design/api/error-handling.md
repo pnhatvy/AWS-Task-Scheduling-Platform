@@ -243,3 +243,33 @@ a reconciliation-required message is logged.
 This mechanism does not query the actual AWS schedule state,
 perform automatic reconciliation or guarantee atomic updates
 across DynamoDB and EventBridge Scheduler.
+
+## 18. Worker Error Handling - Week 2
+<!-- task6-docs -->
+
+| Category | Codes / handling |
+|---|---|
+| HTTP | HTTP_TIMEOUT, NETWORK_ERROR, HTTP_CLIENT_ERROR, HTTP_SERVER_ERROR, HTTP_UNEXPECTED_STATUS |
+| Retry | RETRY_EXHAUSTED, EXECUTION_TIME_BUDGET_EXCEEDED |
+| Event and Job | INVALID_EVENT, JOB_NOT_FOUND, JOB_INACTIVE, INVALID_JOB_CONFIGURATION, ENDPOINT_NOT_ALLOWED |
+| Persistence and delivery | DATABASE_ERROR, EXECUTION_INTERRUPTED, DLQ_DELIVERY_FAILED |
+| Infrastructure delivery | SCHEDULER_DELIVERY_FAILED, LAMBDA_EXECUTION_FAILED |
+
+These codes include reserved classifications; not every code is persisted by
+every path. Malformed events are rejected; absent or inactive Jobs are skipped.
+Infrastructure errors are logged with sanitized metadata and propagated where
+appropriate.
+
+Worker failures are persisted before application DLQ delivery. Message fields
+include source (WORKER), schemaVersion (1), jobId, executionKey, executionId,
+status, scheduledAt, httpStatusCode, attemptCount, errorCode and failedAt.
+Message attributes include Source and ErrorCode. No request/response body is
+included.
+
+DELIVERED means SQS acknowledged the send, not that a consumer received it.
+UNCONFIRMED indicates unverified delivery and is logged. There is no durable
+outbox or automatic DLQ reconciliation. SQS may deliver duplicates.
+Scheduler delivery retries and Worker HTTP retries are distinct mechanisms.
+
+The local implementation is tested with mocks; live AWS failure behavior
+remains to be verified.

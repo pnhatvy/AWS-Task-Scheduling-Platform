@@ -245,4 +245,29 @@ Unresolved failures require reconciliation. No automatic
 reconciliation process or cross-service atomic transaction
 is currently implemented.
 
-The Worker must be upgraded before dynamic schedules are enabled.
+The Worker upgrade is locally complete; dynamic schedule activation awaits AWS integration.
+
+## 15. Execution Storage and Ownership - Week 2
+<!-- task6-docs -->
+
+TaskSchedulingExecutions retains partition key jobId and sort key executionKey.
+The Worker uses an executionId derived by SHA-256 from normalized lowercase
+jobId + "#" + normalized scheduledAt (UTC ISO milliseconds). executionKey
+is scheduledAt + "#" + executionId. schedulerExecutionId is delivery metadata,
+not the logical deduplication key.
+
+A conditional Put claims a record in RUNNING state. Subsequent conditional
+updates check ownership, revision and expected state. RUNNING and RETRYING
+are intermediate states; SUCCESS and FAILED are terminal states.
+A terminal duplicate is not replayed. Stale or unconfirmed execution state
+requires reconciliation.
+
+New metadata includes jobVersion, schedulerExecutionId, endpoint, httpMethod,
+retryCount, ownerToken, revision and updatedAt. ownerToken and revision are
+internal concurrency metadata. Existing execution timing and result fields
+remain in use. TTL/expiresAt remains a design option; retention automation is
+not implemented by Task 6.
+
+No key schema change, new index or DemoReports table is required.
+The report demo returns synthetic data. Exactly-once HTTP side effects,
+automatic reconciliation and atomic DynamoDB/SQS transactions are not guaranteed.

@@ -188,3 +188,42 @@ Kiến trúc được đề xuất đáp ứng các yêu cầu chính của đ�
 Thiết kế là cơ sở để triển khai các thành phần AWS trong những giai đoạn tiếp theo.
 
 Tính khả thi và hiệu quả của kiến trúc sẽ được xác minh thông qua quá trình triển khai và kiểm thử thực tế trên AWS Learner Lab.
+
+## 14. Worker Architecture - Week 2
+<!-- task6-docs -->
+
+This section describes Task 6 local implementation and takes precedence over
+the Week 1 proof-of-concept execution flow. Existing diagrams are retained as
+historical design evidence.
+
+```mermaid
+flowchart TD
+    A[Scheduler event] --> B[Worker handler]
+    B --> C[Validate event and load Job]
+    C --> D{Eligible and valid Job?}
+    D -->|No| E[Skip or reject]
+    D -->|Yes| F[Conditional execution claim]
+    F --> G{Claim acquired?}
+    G -->|Duplicate| H[Skip duplicate]
+    G -->|Uncertain or stale| I[Reconciliation required]
+    G -->|Yes| J[HTTP execution with timeout]
+    J --> K{Successful response?}
+    K -->|Yes| L[Persist SUCCESS]
+    K -->|No| M{GET retry allowed and time remains?}
+    M -->|Yes| N[Persist RETRYING and backoff]
+    N --> J
+    M -->|No| O[Persist FAILED]
+    O --> P[Send sanitized SQS DLQ message]
+    P --> Q[Return outcome and log delivery status]
+```
+
+- Worker handler delegates to ExecutionService.
+- JobLoader reads the Jobs table and checks ACTIVE / ENABLED and configuration.
+- ExecutionRepository manages conditional claims and ownership/revision checks.
+- HTTP execution is restricted to allowed team-owned endpoints.
+- DLQ delivery occurs after persisting FAILED; failed delivery is reported
+  as unconfirmed, not silently treated as successful.
+- DynamoDB writes and SQS sends are separate operations; automatic
+  reconciliation and outbox processing are not implemented.
+- Dynamic schedules remain DISABLED until AWS system integration.
+  The diagram describes the intended deployed flow; tests so far are local.

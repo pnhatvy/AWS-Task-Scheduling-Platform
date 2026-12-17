@@ -260,7 +260,35 @@ Các endpoint và cấu trúc dữ liệu sẽ được triển khai, kiểm th�
 - ACTIVE indicates successful Job finalization.
 - DISABLED indicates that the schedule cannot trigger the Worker.
 - Schedule creation and updates currently use DISABLED.
-- Schedule activation is deferred until Worker integration.
+- Schedule activation is deferred until AWS system integration.
 - Deleting an already absent schedule is treated as successful.
 - Job deletion preserves execution history.
 - AWS integration testing remains pending.
+
+## 16. Worker and Demo API - Week 2
+<!-- task6-docs -->
+
+The Demo API is separate from the management API under /api/v1.
+The following routes are implemented locally:
+
+| Method | Route | Behavior |
+|---|---|---|
+| GET | /health, /demo/health | 200 |
+| GET | /error, /demo/error | 500 |
+| GET | /demo/unstable | Deterministic 503 |
+| GET | /demo/timeout | Responds after a 12-second delay |
+| GET | /demo/reports | Synthetic report list |
+| POST | /demo/reports | 200 for valid JSON and a valid Idempotency-Key |
+
+The POST demo validates a 64-character hexadecimal idempotency key and
+bounds the body to 16 KiB (400 invalid input, 413 oversized body,
+415 unsupported content type). It does not implement durable deduplication
+or report persistence. The unstable endpoint always fails with 503; it
+does not alternate between failures and successes.
+
+Execution history storage now includes job version, scheduler delivery
+metadata, HTTP method, endpoint, retry and attempt counts. The Execution
+History API is still planned; these fields describe persisted data and the
+proposed public schema, not a deployed API.
+
+This section supersedes earlier Demo API behavior descriptions.

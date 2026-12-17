@@ -9,7 +9,8 @@ info:
     Week 2 implementation status:
     - Job Management API implemented and unit tested locally.
     - Dynamic Scheduler implemented and unit tested locally.
-    - Dynamic schedules remain DISABLED pending Worker integration.
+    - Worker Upgrade implemented and tested locally.
+    - Dynamic schedules remain DISABLED pending AWS system integration.
     - AWS integration testing pending.
     - Execution History API pending.
     - Authentication and CORS pending.
@@ -379,6 +380,7 @@ components:
               type: string
 
     Execution:
+      description: Planned public execution history schema; API implementation pending.
       type: object
       required:
         - jobId
@@ -397,6 +399,22 @@ components:
           type: string
         executionId:
           type: string
+          description: SHA-256 hex identifier for upgraded Worker records; legacy records may differ.
+        jobVersion:
+          type: integer
+          minimum: 1
+        schedulerExecutionId:
+          type: string
+          maxLength: 256
+        endpoint:
+          type: string
+          format: uri
+        httpMethod:
+          type: string
+          enum: [GET, POST]
+        retryCount:
+          type: integer
+          minimum: 0
         scheduledAt:
           type: string
           format: date-time

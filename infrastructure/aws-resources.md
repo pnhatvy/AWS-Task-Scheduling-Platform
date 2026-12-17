@@ -635,3 +635,36 @@ Dynamic Schedule Management và các chức năng tiếp theo.
 
 These results describe local testing and do not constitute
 AWS integration test results.
+
+## 25. Worker Upgrade - Local Implementation
+<!-- task6-docs -->
+
+Task 6 updates the demo-api and worker Lambda source and shared modules.
+The previous AWS foundation and Task 5 results are historical test results.
+No new AWS deployment or resource creation is claimed for Task 6.
+
+| Local quality check | Result |
+|---|---|
+| Unit test files | 34/34 passed |
+| Unit tests | 629/629 passed |
+| Worker integration/handler tests | 33/33 passed |
+| Prettier and ESLint | Passed |
+| Lambda builds | 3/3 successful |
+| Lambda handler import smoke tests | 3/3 passed |
+| Dependency audits (all and production) | 0 reported vulnerabilities |
+
+| Bundle | Size (MiB, rounded) |
+|---|---:|
+| demo-api | 0.004 |
+| job-api | 2.092 |
+| worker | 2.132 |
+
+The current resource plan retains TaskSchedulingJobs,
+TaskSchedulingExecutions, task-scheduling-dlq and task-scheduling-group.
+Dynamic schedules must remain DISABLED until integration testing is ready.
+The Job API and upgraded Worker have not been deployed to AWS.
+The foundation deployment/verification scripts require updates and validation
+against the new Worker event schema and Demo API routes.
+
+Task 6 evidence is planned in evidence/tuan2/ (67-81). Screenshots should be
+verified before being marked as collected.

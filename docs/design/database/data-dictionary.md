@@ -151,3 +151,29 @@ scheduleArn is optional and is stored after successful schedule
 creation or update. It may remain in a soft-deleted record.
 
 These attributes are application metadata, not live AWS status.
+
+## 11. Worker Execution Attributes - Week 2
+<!-- task6-docs -->
+
+Additional execution attributes used by Task 6:
+
+| Attribute | DynamoDB type | Meaning |
+|---|---|---|
+| jobVersion | N | Version of Job configuration loaded by Worker |
+| schedulerExecutionId | S | Scheduler delivery metadata |
+| endpoint | S | Validated team-owned HTTP endpoint |
+| httpMethod | S | GET or POST |
+| retryCount | N | Retry counter |
+| ownerToken | S | Internal ownership token (UUID) |
+| revision | N | Internal conditional-update revision |
+| updatedAt | S | UTC ISO last update timestamp |
+
+For new Worker records executionId is a SHA-256 hex digest and executionKey is
+the UTC ISO scheduledAt followed by "#" and executionId. Older foundation
+records may use different conventions. httpStatusCode may be null when no
+HTTP response is received; scheduleDelayMs can be negative due to clock offset.
+attemptCount tracks recorded/reserved attempts, not a guaranteed count of
+requests delivered to a remote endpoint.
+
+ownerToken and revision are not intended as public API fields.
+requestBody and responseBody are not persisted in execution history.

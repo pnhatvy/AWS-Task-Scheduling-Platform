@@ -92,19 +92,19 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 | AWS Foundation Redeployment | Completed |
 | Job Management API | Local implementation completed |
 | Dynamic Schedule Management | Local implementation completed |
-| Worker Upgrade | Pending |
+| Worker Upgrade | Local implementation completed |
 | Execution History API | Pending |
 | UI/UX Design | Pending |
 | React Frontend | Pending |
 | System Integration | Pending |
 | Integration Testing | Pending |
 
-The Job Management API and Dynamic Schedule Management have
-been implemented and unit tested locally.
+The Job Management API, Dynamic Schedule Management and Worker Upgrade
+have been implemented and tested locally.
 
 Scheduler Service uses AWS SDK v3 to create, update and delete
-EventBridge schedules. Schedules remain DISABLED until the
-Worker upgrade and AWS integration are completed.
+EventBridge schedules. Schedules remain DISABLED until AWS integration
+and schedule activation are completed.
 
 Job finalization recovery is implemented. Automatic state
 reconciliation and AWS integration testing remain pending.
@@ -136,8 +136,8 @@ reconciliation and AWS integration testing remain pending.
 
 | Metric | Result |
 |---|---|
-| Unit Test Files | 20/20 passed |
-| Unit Tests | 293/293 passed |
+| Unit Test Files | 34/34 passed |
+| Unit Tests | 629/629 passed |
 | ESLint | Passed |
 | Prettier | Passed |
 | Lambda Build | 3/3 successful |
@@ -154,10 +154,30 @@ reconciliation and AWS integration testing remain pending.
 
 ### Current Limitations
 
-- Dynamic schedules remain DISABLED until Worker integration.
+- Dynamic schedules remain DISABLED pending AWS system integration.
 - Job Management API has not been deployed to AWS.
 - Active job quota checking is not atomic.
 - Cron validation is preliminary.
 - Full state reconciliation is pending.
-- Worker upgrade and execution idempotency are pending.
+- Worker execution claims are implemented locally; exactly-once HTTP
+  execution and automatic reconciliation are not guaranteed.
 - Authentication and CORS are pending.
+
+### Worker Upgrade - Week 2
+<!-- task6-docs -->
+
+The Worker validates Scheduler events, loads eligible Jobs, claims an execution
+in DynamoDB, performs HTTP requests, and records execution results. A failed
+execution can be sent to the application DLQ.
+
+- GET retries selected transient failures; POST is attempted at most once.
+- Duplicate execution claims are suppressed, but exactly-once HTTP execution
+  is not guaranteed.
+- Demo API provides deterministic local test endpoints.
+- Worker Integration/handler tests: 33 passed.
+- Lambda handler import smoke tests: 3/3 passed.
+- npm audit and npm audit --omit=dev: 0 reported vulnerabilities.
+
+The upgraded Worker has not yet been deployed or verified on AWS.
+Execution History API, schedule activation, authentication and CORS remain
+pending. See docs/architecture/system-architecture.md for the Worker flow.
