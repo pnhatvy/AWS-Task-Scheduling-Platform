@@ -12,7 +12,7 @@ info:
     - Worker Upgrade implemented and tested locally.
     - Dynamic schedules remain DISABLED pending AWS system integration.
     - AWS integration testing pending.
-    - Execution History API pending.
+    - Execution History API implemented and tested locally.
     - Authentication and CORS pending.
     - Job Management API not yet deployed to AWS.
   version: 1.0.0
@@ -155,6 +155,10 @@ paths:
     get:
       tags: [Executions]
       summary: List job executions
+      description: |
+        Returns execution history for the supplied jobId.
+        An empty list is returned when no executions are found.
+        This endpoint does not check whether the job exists.
       operationId: listExecutions
       parameters:
         - $ref: '#/components/parameters/JobId'
@@ -380,7 +384,7 @@ components:
               type: string
 
     Execution:
-      description: Planned public execution history schema; API implementation pending.
+      description: Public execution history schema; implemented and tested locally.
       type: object
       required:
         - jobId

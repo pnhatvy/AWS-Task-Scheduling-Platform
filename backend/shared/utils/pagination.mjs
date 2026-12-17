@@ -34,3 +34,31 @@ export function decodeJobCursor(cursor) {
     throw new AppError(ERROR_CODE.INVALID_CURSOR, "Invalid pagination cursor");
   }
 }
+
+const executionCursorSchema = z.strictObject({
+  jobId: z.uuid(),
+  executionKey: z.string().min(1),
+});
+
+export function decodeExecutionCursor(cursor, jobId) {
+  if (cursor === undefined || cursor === null) {
+    return undefined;
+  }
+
+  try {
+    if (typeof cursor !== "string" || cursor.length > 16384 || !/^[A-Za-z0-9_-]+$/.test(cursor)) {
+      throw new Error("Invalid cursor");
+    }
+
+    const decoded = Buffer.from(cursor, "base64url").toString("utf8");
+    const key = executionCursorSchema.parse(JSON.parse(decoded));
+
+    if (key.jobId !== jobId || Buffer.byteLength(key.executionKey, "utf8") > 1024) {
+      throw new Error("Invalid cursor");
+    }
+
+    return key;
+  } catch {
+    throw new AppError(ERROR_CODE.INVALID_CURSOR, "Invalid pagination cursor");
+  }
+}

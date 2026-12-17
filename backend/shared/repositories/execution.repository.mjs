@@ -1,5 +1,5 @@
-import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-
+import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { encodeCursor, decodeExecutionCursor } from "../utils/pagination.mjs";
 import { createDynamoDBClient } from "../clients/dynamodb.mjs";
 import { loadConfig } from "../config/env.mjs";
 import { ERROR_CODE } from "../constants/error-codes.mjs";
@@ -92,6 +92,28 @@ export class ExecutionRepository {
     );
 
     return result.Item ?? null;
+  }
+
+  async listByJob(jobId, { limit, cursor } = {}) {
+    const lastKey = decodeExecutionCursor(cursor, jobId);
+
+    const result = await this.execute(
+      new QueryCommand({
+        TableName: this.tableName,
+        KeyConditionExpression: "jobId = :jobId",
+        ExpressionAttributeValues: {
+          ":jobId": jobId,
+        },
+        Limit: limit,
+        ExclusiveStartKey: lastKey,
+        ScanIndexForward: false,
+      }),
+    );
+
+    return {
+      items: result.Items ?? [],
+      nextCursor: encodeCursor(result.LastEvaluatedKey),
+    };
   }
 
   async updateProgress(execution, changes) {

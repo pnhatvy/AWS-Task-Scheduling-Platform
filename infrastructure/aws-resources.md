@@ -539,7 +539,7 @@ Billing information may be updated with a delay.
 - 51-System-Resources-Preserved.png
 - 52-Learner-Lab-Ended.png
 
-## 21. Giới hạn hiện tại
+## 21. Giới hạn tại thời điểm hoàn thành AWS Foundation
 
 - Deployment Script chưa được kiểm thử trên môi trường trống.
 - Chưa hỗ trợ cập nhật toàn bộ tài nguyên đã tồn tại.
@@ -668,3 +668,17 @@ against the new Worker event schema and Demo API routes.
 
 Task 6 evidence is planned in evidence/tuan2/ (67-81). Screenshots should be
 verified before being marked as collected.
+
+## 26. Execution History API - Week 2
+
+Execution History API đã được triển khai và kiểm thử local.
+
+- Hỗ trợ lấy danh sách execution theo jobId và phân trang.
+- Hỗ trợ lấy chi tiết bằng jobId và executionKey.
+- Các trường nội bộ như ownerToken và revision không được trả về.
+- Khi không tìm thấy execution nào, API danh sách trả về danh sách rỗng;
+  hiện chưa kiểm tra Job có tồn tại hay không.
+- Kết quả kiểm thử local: 40 test files và 676 tests passed.
+- Build thành công 4 Lambda functions.
+- API chưa triển khai hoặc kiểm thử trên AWS.
+- Authentication và CORS chưa hoàn thiện.
