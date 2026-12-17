@@ -90,24 +90,22 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 | Project Audit | Completed |
 | Backend Standardization | Completed |
 | AWS Foundation Redeployment | Completed |
-| Job Management API | Local implementation completed |
-| Dynamic Schedule Management | Local implementation completed |
-| Worker Upgrade | Local implementation completed |
-| Execution History API | Local implementation completed |
-| UI/UX Design | Pending |
-| React Frontend | Pending |
-| System Integration | Pending |
-| Integration Testing | Pending |
+| Job Management API | Implemented; basic operations tested on AWS |
+| Dynamic Schedule Management | Implemented; activation tested using temporary AWS resources |
+| Worker Upgrade | Implemented; success, retry, DLQ and duplicate-event scenarios tested on AWS |
+| Execution History API | Implemented; execution history tested on AWS |
+| UI/UX Design | Design specification and frontend preview available |
+| React Frontend | Main screens implemented; partially tested with a local mock API |
+| System Integration | In progress; frontend is not yet connected to AWS APIs |
+| Integration Testing | Component flows tested; complete end-to-end testing remains pending |
 
-The Job Management API, Dynamic Schedule Management and Worker Upgrade
-have been implemented and tested locally.
+The Job API, Worker, Scheduler and Execution History components have been
+tested on AWS Learner Lab. A temporary HTTP API using IAM authorization was
+used to test job activation.
 
-Scheduler Service uses AWS SDK v3 to create, update and delete
-EventBridge schedules. Schedules remain DISABLED until AWS integration
-and schedule activation are completed.
-
-Job finalization recovery is implemented. Automatic state
-reconciliation and AWS integration testing remain pending.
+The main Lambda handler still disables the activation route by default.
+Frontend integration with AWS, user authentication, CORS and automatic
+recovery of interrupted activation remain pending.
 
 ## 9. Backend Development
 
@@ -136,11 +134,11 @@ reconciliation and AWS integration testing remain pending.
 
 | Metric | Result |
 |---|---|
-| Unit Test Files | 40/40 passed |
-| Unit Tests | 676/676 passed |
-| ESLint | Passed |
-| Prettier | Passed |
-| Lambda Build | 4/4 successful |
+| Backend test files | 51/51 passed |
+| Backend tests | 724/724 passed |
+| Backend ESLint and Prettier | Passed |
+| Backend Lambda build | 4/4 successful |
+| Frontend lint and build | Passed |
 
 ### Implemented Job Management Routes
 
@@ -154,14 +152,14 @@ reconciliation and AWS integration testing remain pending.
 
 ### Current Limitations
 
-- Dynamic schedules remain DISABLED pending AWS system integration.
-- Job Management API has not been deployed to AWS.
+- The main Job API handler keeps the activation route disabled by default.
+- Automatic recovery for jobs stuck in `ACTIVATING` is not implemented.
+- Frontend has been tested with a local mock API, not with AWS APIs.
+- Authentication and CORS for frontend integration remain pending.
 - Active job quota checking is not atomic.
 - Cron validation is preliminary.
-- Full state reconciliation is pending.
-- Worker execution claims are implemented locally; exactly-once HTTP
-  execution and automatic reconciliation are not guaranteed.
-- Authentication and CORS are pending.
+- Exactly-once HTTP execution is not guaranteed.
+- Complete end-to-end testing and infrastructure updates remain pending.
 
 ### Worker Upgrade - Week 2
 <!-- task6-docs -->
@@ -178,6 +176,7 @@ execution can be sent to the application DLQ.
 - Lambda handler import smoke tests: 3/3 passed.
 - npm audit and npm audit --omit=dev: 0 reported vulnerabilities.
 
-The upgraded Worker has not yet been deployed or verified on AWS.
-Execution History API is implemented and tested locally.
-AWS deployment, schedule activation, authentication and CORS remain pending. See docs/architecture/system-architecture.md for the Worker flow.
+The upgraded Worker and Execution History Lambda have been tested on AWS.
+Further frontend integration, authentication, CORS and complete end-to-end
+testing remain pending. See docs/architecture/system-architecture.md for the
+Worker flow.
