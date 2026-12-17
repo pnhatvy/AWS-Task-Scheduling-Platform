@@ -87,7 +87,23 @@ export function createHandler(service, { enableActivation = false } = {}) {
 
           return successResponse(job);
         }
+        case "GET /api/v1/jobs/{jobId}/activation": {
+          if (!enableActivation) {
+            return jsonResponse(404, {
+              success: false,
+              error: {
+                code: "ROUTE_NOT_FOUND",
+                message: "API route not found",
+                ...(requestId ? { requestId } : {}),
+              },
+            });
+          }
 
+          const jobId = getPathParameter(event, "jobId");
+          const result = await service.inspectActivation(jobId);
+
+          return successResponse(result);
+        }
         default: {
           return jsonResponse(404, {
             success: false,

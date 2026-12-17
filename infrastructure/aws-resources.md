@@ -682,3 +682,38 @@ Execution History API đã được triển khai và kiểm thử local.
 - Build thành công 4 Lambda functions.
 - API chưa triển khai hoặc kiểm thử trên AWS.
 - Authentication và CORS chưa hoàn thiện.
+
+## 27. AWS Integration Testing - Week 2
+
+The following tests were performed in AWS Learner Lab:
+
+- Job API Lambda: create, read, update and delete a test Job.
+- EventBridge Scheduler: create and update a schedule in DISABLED state,
+  then verify its deletion.
+- Worker Lambda: manually invoke a test Job that calls the Demo health route;
+  the execution completed successfully with HTTP 200.
+- Execution History Lambda: read the Worker execution from DynamoDB.
+- Duplicate Worker event: returned ALREADY_COMPLETED.
+- Worker failure: HTTP 500 produced a FAILED execution and an SQS DLQ message.
+- Worker retry: a test with maxRetries = 2 recorded 3 attempts and 2 retries.
+- One-time Scheduler test: a separately created schedule invoked Worker,
+  and the resulting execution was recorded as SUCCESS.
+
+The successful one-time Scheduler test used a manually created test Job and
+schedule. It does not verify activation of a schedule through the Job API.
+
+The first one-time Scheduler test reached Worker but failed event validation.
+The target input was corrected and a second test succeeded.
+
+## 28. Current Limitations
+
+- Job activation is experimental and disabled by default in the local handler.
+- Activation through the Job API has not been deployed or tested end-to-end on AWS.
+- The local Job Service successfully enabled a test schedule on AWS.
+  The test schedule was deleted afterward.
+- Automatic recovery for Jobs stuck in ACTIVATING is not implemented.
+- Job API and Execution History API have not been exposed through authenticated
+  API Gateway routes.
+- Frontend is a preview and is not connected to the backend.
+- Demo health and error routes were public for testing and require cleanup.
+- Infrastructure scripts must be updated to include the new resources.
