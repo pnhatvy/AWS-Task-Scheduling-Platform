@@ -23,6 +23,7 @@ const currentJob = {
     baseDelayMs: 1000,
   },
   status: "ACTIVE",
+  scheduleState: "DISABLED",
   version: 2,
   scheduleName: `job-${jobId}`,
   scheduleGroup: "test-schedules",

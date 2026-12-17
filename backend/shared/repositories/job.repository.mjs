@@ -138,12 +138,13 @@ export class JobRepository {
           Select: "COUNT",
           ExclusiveStartKey: lastKey,
           ConsistentRead: true,
-          FilterExpression: "#status = :active",
+          FilterExpression: "#status IN (:active, :activating)",
           ExpressionAttributeNames: {
             "#status": "status",
           },
           ExpressionAttributeValues: {
             ":active": JOB_STATUS.ACTIVE,
+            ":activating": JOB_STATUS.ACTIVATING,
           },
         }),
       );

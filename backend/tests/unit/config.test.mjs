@@ -6,8 +6,9 @@ import { ERROR_CODE, ERROR_HTTP_STATUS } from "../../shared/constants/error-code
 import { JOB_LIMITS } from "../../shared/constants/limits.mjs";
 
 describe("Shared Constants", () => {
-  it("defines seven job statuses", () => {
-    expect(Object.keys(JOB_STATUS)).toHaveLength(7);
+  it("includes the ACTIVATING job status", () => {
+    expect(JOB_STATUS.ACTIVATING).toBe("ACTIVATING");
+    expect(Object.keys(JOB_STATUS)).toHaveLength(8);
   });
 
   it("protects job statuses from modification", () => {

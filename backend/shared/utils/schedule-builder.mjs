@@ -1,6 +1,7 @@
 import { ERROR_CODE } from "../constants/error-codes.mjs";
 import { SCHEDULER_LIMITS } from "../constants/limits.mjs";
 import { AppError } from "./app-error.mjs";
+import { SCHEDULE_STATE } from "../constants/job-status.mjs";
 import { validateScheduleIdentity } from "../validators/schedule-identity.validator.mjs";
 
 function validateSchedulerConfig(config) {
@@ -68,7 +69,10 @@ export function buildScheduleTarget(job, config) {
   };
 }
 
-export function buildScheduleInput(job, config) {
+export function buildScheduleInput(job, config, state = SCHEDULE_STATE.DISABLED) {
+  if (![SCHEDULE_STATE.DISABLED, SCHEDULE_STATE.ENABLED].includes(state)) {
+    throw new AppError(ERROR_CODE.VALIDATION_ERROR, "Invalid desired schedule state");
+  }
   validateScheduleIdentity(job, config);
 
   return {
@@ -84,7 +88,7 @@ export function buildScheduleInput(job, config) {
       Mode: SCHEDULER_LIMITS.FLEXIBLE_TIME_WINDOW_MODE,
     },
 
-    State: "DISABLED",
+    State: state,
 
     ActionAfterCompletion: SCHEDULER_LIMITS.ACTION_AFTER_COMPLETION,
 

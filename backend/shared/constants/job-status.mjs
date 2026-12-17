@@ -6,6 +6,7 @@ export const JOB_STATUS = Object.freeze({
   DELETING: "DELETING",
   DELETED: "DELETED",
   ERROR: "ERROR",
+  ACTIVATING: "ACTIVATING",
 });
 
 export const EXECUTION_STATUS = Object.freeze({

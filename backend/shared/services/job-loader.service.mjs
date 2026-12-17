@@ -25,7 +25,9 @@ export class JobLoaderService {
       throw new AppError(ERROR_CODE.VALIDATION_ERROR, "Job identity does not match");
     }
 
-    if (job.status !== JOB_STATUS.ACTIVE || job.scheduleState !== SCHEDULE_STATE.ENABLED) {
+    const executableStatuses = [JOB_STATUS.ACTIVE, JOB_STATUS.ACTIVATING];
+
+    if (!executableStatuses.includes(job.status) || job.scheduleState !== SCHEDULE_STATE.ENABLED) {
       throw new AppError(ERROR_CODE.INVALID_JOB_STATE, "Job is not enabled for execution");
     }
 

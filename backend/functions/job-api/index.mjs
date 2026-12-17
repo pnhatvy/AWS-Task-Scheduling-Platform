@@ -1,5 +1,6 @@
 import { JobService } from "../../shared/services/job.service.mjs";
-
+import { ERROR_CODE } from "../../shared/constants/error-codes.mjs";
+import { AppError } from "../../shared/utils/app-error.mjs";
 import {
   successResponse,
   createdResponse,
@@ -16,7 +17,7 @@ import {
   getRequestId,
 } from "../../shared/utils/request.mjs";
 
-export function createHandler(service) {
+export function createHandler(service, { enableActivation = false } = {}) {
   return async function handleRequest(event, context) {
     const requestId = getRequestId(event, context);
 
@@ -58,6 +59,33 @@ export function createHandler(service) {
           await service.deleteJob(jobId);
 
           return noContentResponse();
+        }
+
+        case "POST /api/v1/jobs/{jobId}/activate": {
+          if (!enableActivation) {
+            return jsonResponse(404, {
+              success: false,
+              error: {
+                code: "ROUTE_NOT_FOUND",
+                message: "API route not found",
+                ...(requestId ? { requestId } : {}),
+              },
+            });
+          }
+          const jobId = getPathParameter(event, "jobId");
+          const input = parseJsonBody(event);
+
+          if (
+            Object.keys(input).length !== 1 ||
+            !Number.isSafeInteger(input.version) ||
+            input.version < 1
+          ) {
+            throw new AppError(ERROR_CODE.VALIDATION_ERROR, "A valid version is required");
+          }
+
+          const job = await service.activateJob(jobId, input.version);
+
+          return successResponse(job);
         }
 
         default: {

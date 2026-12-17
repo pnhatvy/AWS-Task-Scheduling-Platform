@@ -2,6 +2,7 @@ import {
   CreateScheduleCommand,
   UpdateScheduleCommand,
   DeleteScheduleCommand,
+  GetScheduleCommand,
 } from "@aws-sdk/client-scheduler";
 
 import { createSchedulerClient } from "../clients/scheduler.mjs";
@@ -58,6 +59,47 @@ export class SchedulerService {
       };
     } catch (error) {
       throw mapSchedulerError(error, "update");
+    }
+  }
+
+  async setScheduleState(job, state) {
+    validateScheduleVersion(job);
+
+    const input = buildScheduleInput(job, this.config, state);
+
+    try {
+      const result = await this.client.send(
+        new UpdateScheduleCommand({
+          ...input,
+          ClientToken: `${job.jobId}-${job.version}-${state.toLowerCase()}`,
+        }),
+      );
+
+      return {
+        scheduleArn: result.ScheduleArn,
+      };
+    } catch (error) {
+      throw mapSchedulerError(error, "update");
+    }
+  }
+
+  async getSchedule(job) {
+    validateScheduleIdentity(job, this.config);
+
+    try {
+      const result = await this.client.send(
+        new GetScheduleCommand({
+          Name: job.scheduleName,
+          GroupName: this.config.scheduleGroup,
+        }),
+      );
+
+      return {
+        scheduleArn: result.Arn,
+        state: result.State,
+      };
+    } catch (error) {
+      throw mapSchedulerError(error, "read");
     }
   }
 
