@@ -717,3 +717,16 @@ The target input was corrected and a second test succeeded.
 - Frontend is a preview and is not connected to the backend.
 - Demo health and error routes were public for testing and require cleanup.
 - Infrastructure scripts must be updated to include the new resources.
+
+## 29. Activation Route Lambda Test
+
+A temporary Lambda with activation enabled was invoked directly using AWS CLI.
+
+- The test created a Job with its schedule in DISABLED state.
+- The activation route returned HTTP status 200 and the Job reported
+  ACTIVE / ENABLED.
+- The test Job was deleted through the Job API. No matching test schedule
+  remained, and the temporary Lambda was deleted.
+
+This test did not use API Gateway and did not verify HTTP authentication.
+The activation route remains disabled by default in the main handler.
