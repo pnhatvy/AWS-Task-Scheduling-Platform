@@ -1,3 +1,5 @@
+import { clearAuthSession, getAccessToken } from "./auth";
+
 export type CreateJobInput = {
   name: string;
   description?: string;
@@ -20,48 +22,6 @@ export type CreatedJob = CreateJobInput & {
   scheduleState: string;
 };
 
-type CreateJobResponse = {
-  success: boolean;
-  data?: CreatedJob;
-  error?: {
-    code?: string;
-    message?: string;
-  };
-};
-
-export async function createJob(input: CreateJobInput): Promise<CreatedJob> {
-  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
-
-  if (!baseUrl) {
-    throw new Error("Job API URL is not configured.");
-  }
-
-  const response = await fetch(
-    `${baseUrl.replace(/\/+$/, "")}/api/v1/jobs`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(input),
-    },
-  );
-
-  let result: CreateJobResponse;
-
-  try {
-    result = (await response.json()) as CreateJobResponse;
-  } catch {
-    throw new Error("The Job API returned an invalid response.");
-  }
-
-  if (!response.ok || !result.success || !result.data) {
-    throw new Error(result.error?.message || "Could not create the job.");
-  }
-
-  return result.data;
-}
-
 export type JobListItem = {
   jobId: string;
   name: string;
@@ -72,61 +32,186 @@ export type JobListItem = {
   endpoint: string;
 };
 
-type ListJobsResponse = {
+export type ExecutionItem = {
+  executionKey: string;
+  status: string;
+  scheduledAt?: string;
+  httpStatusCode?: number;
+  attemptCount?: number;
+  errorMessage?: string;
+};
+
+type Paginated<T> = {
+  items: T[];
+  nextCursor: string | null;
+};
+
+type ApiResponse<T> = {
   success: boolean;
-  data?: {
-    items: JobListItem[];
-    nextCursor: string | null;
-  };
+  data?: T;
   error?: {
+    code?: string;
     message?: string;
   };
 };
 
-export async function listJobs(
-  signal?: AbortSignal,
-  cursor?: string,
-): Promise<{ items: JobListItem[]; nextCursor: string | null }> {
-  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
-
+async function requestApi<T>(
+  baseUrl: string | undefined,
+  path: string,
+  options: RequestInit,
+  failureMessage: string,
+): Promise<T> {
   if (!baseUrl) {
-    throw new Error("Job API URL is not configured.");
+    throw new Error("AWS API URL is not configured.");
   }
 
-  const params = new URLSearchParams();
-  if (cursor) params.set("cursor", cursor);
-  const suffix = params.toString();
-  const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/v1/jobs${suffix ? `?${suffix}` : ""}`, { signal });
+  const configuredUrl = new URL(baseUrl);
 
-  let result: ListJobsResponse;
+  if (configuredUrl.protocol !== "https:") {
+    throw new Error("The authenticated AWS API URL must use HTTPS.");
+  }
+
+  const accessToken = await getAccessToken();
+
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", `Bearer ${accessToken}`);
+
+  const response = await fetch(`${baseUrl.replace(/\/+$/, "")}${path}`, {
+    ...options,
+    headers,
+    credentials: "omit",
+    redirect: "error",
+  });
+
+  if (response.status === 401) {
+    await clearAuthSession();
+    throw new Error("The API rejected your session. Please sign in again.");
+  }
+
+  let result: ApiResponse<T>;
 
   try {
-    result = (await response.json()) as ListJobsResponse;
+    result = (await response.json()) as ApiResponse<T>;
   } catch {
-    throw new Error("The Job API returned an invalid response.");
+    throw new Error(
+      `The API returned an invalid response (HTTP ${response.status}).`,
+    );
   }
 
-  if (!response.ok || !result.success || !result.data) {
-    throw new Error(result.error?.message || "Could not load jobs.");
+  if (
+    !response.ok ||
+    !result.success ||
+    result.data === undefined ||
+    result.data === null
+  ) {
+    throw new Error(
+      result.error?.message || `${failureMessage} (HTTP ${response.status}).`,
+    );
   }
 
   return result.data;
 }
 
-export type ExecutionItem = {
-  executionKey: string; status: string; scheduledAt?: string;
-  httpStatusCode?: number; attemptCount?: number; errorMessage?: string;
-};
+export async function createJob(input: CreateJobInput): Promise<CreatedJob> {
+  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
 
-export async function listExecutions(jobId: string, cursor?: string, signal?: AbortSignal): Promise<{ items: ExecutionItem[]; nextCursor: string | null }> {
-  const baseUrl = import.meta.env.VITE_EXECUTION_API_URL?.trim() || import.meta.env.VITE_JOB_API_URL?.trim();
-  if (!baseUrl) throw new Error("Execution API URL is not configured.");
+  return requestApi<CreatedJob>(
+    baseUrl,
+    "/api/v1/jobs",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+    "Could not create the job",
+  );
+}
+
+export async function listJobs(
+  signal?: AbortSignal,
+  cursor?: string,
+): Promise<Paginated<JobListItem>> {
+  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
+
   const params = new URLSearchParams();
   if (cursor) params.set("cursor", cursor);
-  const suffix = params.toString();
-  const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/v1/jobs/${encodeURIComponent(jobId)}/executions${suffix ? `?${suffix}` : ""}`, { signal });
-  let result: { success: boolean; data?: { items: ExecutionItem[]; nextCursor: string | null }; error?: { message?: string } };
-  try { result = await response.json(); } catch { throw new Error("The Execution API returned an invalid response."); }
-  if (!response.ok || !result.success || !result.data) throw new Error(result.error?.message || "Could not load executions.");
-  return result.data;
+
+  const query = params.toString();
+  const path = `/api/v1/jobs${query ? `?${query}` : ""}`;
+
+  return requestApi<Paginated<JobListItem>>(
+    baseUrl,
+    path,
+    {
+      method: "GET",
+      signal,
+    },
+    "Could not load jobs",
+  );
+}
+
+export async function listExecutions(
+  jobId: string,
+  cursor?: string,
+  signal?: AbortSignal,
+): Promise<Paginated<ExecutionItem>> {
+  const baseUrl =
+    import.meta.env.VITE_EXECUTION_API_URL?.trim() ||
+    import.meta.env.VITE_JOB_API_URL?.trim();
+
+  const params = new URLSearchParams();
+  if (cursor) params.set("cursor", cursor);
+
+  const query = params.toString();
+  const path =
+    `/api/v1/jobs/${encodeURIComponent(jobId)}/executions` +
+    (query ? `?${query}` : "");
+
+  return requestApi<Paginated<ExecutionItem>>(
+    baseUrl,
+    path,
+    {
+      method: "GET",
+      signal,
+    },
+    "Could not load executions",
+  );
+}
+export async function getJob(jobId: string): Promise<CreatedJob> {
+  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
+
+  return requestApi<CreatedJob>(
+    baseUrl,
+    `/api/v1/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "GET",
+    },
+    "Could not load the job",
+  );
+}
+
+export async function activateJob(
+  jobId: string,
+  version: number,
+): Promise<CreatedJob> {
+  if (!Number.isSafeInteger(version) || version < 1) {
+    throw new Error("A valid job version is required.");
+  }
+
+  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
+
+  return requestApi<CreatedJob>(
+    baseUrl,
+    `/api/v1/jobs/${encodeURIComponent(jobId)}/activate`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ version }),
+    },
+    "Could not activate the job",
+  );
 }

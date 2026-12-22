@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { CalendarClock, ListTodo } from "lucide-react";
+import JobActivationActions from "./JobActivationActions";
 
 import { createJob, listJobs } from "./jobApi";
 import type { CreateJobInput, JobListItem } from "./jobApi";
@@ -455,6 +456,17 @@ export default function JobsPage() {
                     {job.httpMethod} · {job.scheduleExpression}
                   </p>
                   <p>{job.endpoint}</p>
+
+                  <p style={{ overflowWrap: "anywhere" }}>
+                    Job ID: {job.jobId}
+                  </p>
+
+                  <JobActivationActions
+                    job={job}
+                    onUpdated={() => {
+                      setJobsRefresh((current) => current + 1);
+                    }}
+                  />
                 </div>
 
                 <span>
@@ -465,7 +477,12 @@ export default function JobsPage() {
 
             {loadMoreError && <p role="alert">{loadMoreError}</p>}
             {nextCursor && (
-              <button type="button" className="secondary-button" onClick={handleLoadMore} disabled={loadingMore}>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+              >
                 {loadingMore ? "Loading..." : "Load more"}
               </button>
             )}

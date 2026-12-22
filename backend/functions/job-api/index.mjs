@@ -129,10 +129,16 @@ export function createHandler(service, { enableActivation = false } = {}) {
   };
 }
 
+export function createRuntimeHandler(service, env = process.env) {
+  return createHandler(service, {
+    enableActivation: env.ENABLE_JOB_ACTIVATION === "true",
+  });
+}
+
 let requestHandler;
 
 export async function handler(event, context) {
-  requestHandler ??= createHandler(new JobService());
+  requestHandler ??= createRuntimeHandler(new JobService());
 
   return requestHandler(event, context);
 }
