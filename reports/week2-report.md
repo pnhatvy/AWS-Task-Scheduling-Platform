@@ -118,7 +118,7 @@ Thời gian từng nội dung được phân bổ ước tính theo quá trình 
 
 - GitHub: https://github.com/pnhatvy/AWS-Task-Scheduling-Platform
 - Mã nguồn backend, frontend; tài liệu và worklog tuần 2.
-- Minh chứng trong `evidence/tuan2`: `102-Worker-AWS-DLQ.png`, `103-Worker-AWS-Retry.png`, `106-Scheduler-Automatic-Execution.png`, `113-Backend-Full-Tests-724.png`, `115-HTTP-Activation-IAM-AWS.png`.
+- Minh chứng trong `evidence/week-2`: `102-Worker-AWS-DLQ.png`, `103-Worker-AWS-Retry.png`, `106-Scheduler-Automatic-Execution.png`, `113-Backend-Full-Tests-724.png`, `115-HTTP-Activation-IAM-AWS.png`.
 
 ## 8. Kết luận
 

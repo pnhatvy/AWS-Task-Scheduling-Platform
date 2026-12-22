@@ -39,7 +39,7 @@ Thời gian từng công việc được phân bổ ước tính dựa trên t�
 - Kết quả kiểm thử HTTP activation với API Gateway và Lambda thử nghiệm.
 - Giao diện React với Dashboard, Jobs và Executions; mock API kiểm thử cục bộ.
 - Kết quả kiểm thử backend: 51 file và 724 bài kiểm thử đạt.
-- Minh chứng trong `evidence/tuan2` và báo cáo tiến độ tuần 2.
+- Minh chứng trong `evidence/week-2` và báo cáo tiến độ tuần 2.
 
 ## 4. Khó khăn
 

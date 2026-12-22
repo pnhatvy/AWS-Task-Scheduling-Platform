@@ -409,7 +409,7 @@ Trong trường hợp không đủ quyền gắn tag:
 
 ## 14. Thu thập minh chứng
 
-Minh chứng được lưu trong thư mục evidence/tuan1.
+Minh chứng được lưu trong thư mục evidence/week-1.
 
 Nội dung minh chứng bao gồm:
 
@@ -818,7 +818,7 @@ Kiểm tra log của lượt thực thi tương ứng.
 
 Minh chứng tuần 2 được lưu tại:
 
-evidence/tuan2/
+evidence/week-2/
 
 Thu thập đầy đủ cấu hình, kết quả kiểm thử,
 execution history, DLQ message và CloudWatch Logs

@@ -447,7 +447,7 @@ Các Lambda hệ thống, IAM LabRole và EventBridge
 Schedule Group default được giữ nguyên.
 
 Quá trình cleanup và xác minh sau cleanup được
-ghi nhận trong evidence/tuan2.
+ghi nhận trong evidence/week-2.
 
 Cleanup Preview xác định 10 tài nguyên thuộc dự án.
 
@@ -471,14 +471,14 @@ Các trường hợp kiểm thử:
 | CloudWatch Logging | Execution logs available |
 
 Các bước kiểm thử đã được thực hiện và thu thập
-minh chứng trong evidence/tuan2.
+minh chứng trong evidence/week-2.
 
 Kết quả chi tiết cần được đối chiếu với dữ liệu
 thực thi và minh chứng tương ứng.
 
 ## 19. Evidence
 
-Evidence location: evidence/tuan2/
+Evidence location: evidence/week-2/
 
 | Evidence range | Content |
 |---|---|
@@ -666,7 +666,7 @@ The Job API and upgraded Worker have not been deployed to AWS.
 The foundation deployment/verification scripts require updates and validation
 against the new Worker event schema and Demo API routes.
 
-Task 6 evidence is planned in evidence/tuan2/ (67-81). Screenshots should be
+Task 6 evidence is planned in evidence/week-2/ (67-81). Screenshots should be
 verified before being marked as collected.
 
 ## 26. Execution History API - Week 2

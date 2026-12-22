@@ -63,11 +63,11 @@ Git được sử dụng để theo dõi lịch sử thay đổi và quản lý 
 
 **Minh chứng:**
 
-![GitHub Repository](../evidence/tuan1/01-GitHub-Repository.png)
+![GitHub Repository](../evidence/week-1/01-GitHub-Repository.png)
 
-![Project Structure](../evidence/tuan1/02-Project-Structure.png)
+![Project Structure](../evidence/week-1/02-Project-Structure.png)
 
-![Initial Commit](../evidence/tuan1/03-Initial-Commit.png)
+![Initial Commit](../evidence/week-1/03-Initial-Commit.png)
 
 ### 2.2. Nghiên cứu đề tài và lựa chọn công nghệ
 
@@ -111,7 +111,7 @@ Frontend và Infrastructure as Code chưa được triển khai trong tuần 1.
 
 **Minh chứng:**
 
-![Research Documents](../evidence/tuan1/04-Research-Documents.png)
+![Research Documents](../evidence/week-1/04-Research-Documents.png)
 
 ### 2.3. Thiết kế kiến trúc hệ thống
 
@@ -253,11 +253,11 @@ Các tài nguyên được cấu hình theo quy ước tagging của dự án tr
 
 **Minh chứng:**
 
-![Learner Lab Environment](../evidence/tuan1/05-Learner-Lab-Environment.png)
+![Learner Lab Environment](../evidence/week-1/05-Learner-Lab-Environment.png)
 
-![IAM LabRole](../evidence/tuan1/06-IAM-LabRole.png)
+![IAM LabRole](../evidence/week-1/06-IAM-LabRole.png)
 
-![LabRole Permissions](../evidence/tuan1/07-LabRole-Permissions.png)
+![LabRole Permissions](../evidence/week-1/07-LabRole-Permissions.png)
 
 ### 2.7. Triển khai AWS Foundation
 
@@ -270,9 +270,9 @@ Khởi tạo hai bảng:
 
 Bảng Executions được sử dụng để lưu kết quả thực thi thực tế của Lambda Worker.
 
-![DynamoDB Jobs](../evidence/tuan1/08-DynamoDB-Jobs-Table.png)
+![DynamoDB Jobs](../evidence/week-1/08-DynamoDB-Jobs-Table.png)
 
-![DynamoDB Executions](../evidence/tuan1/09-DynamoDB-Executions-Table.png)
+![DynamoDB Executions](../evidence/week-1/09-DynamoDB-Executions-Table.png)
 
 #### b. Amazon SQS
 
@@ -280,7 +280,7 @@ Khởi tạo Standard Queue có tên task-scheduling-dlq.
 
 Queue tiếp nhận thông tin công việc thất bại sau khi Lambda Worker thực hiện hết số lần retry.
 
-![SQS DLQ](../evidence/tuan1/10-SQS-DLQ.png)
+![SQS DLQ](../evidence/week-1/10-SQS-DLQ.png)
 
 #### c. Lambda Demo API
 
@@ -297,9 +297,9 @@ Hai endpoint được sử dụng để mô phỏng trường hợp thực thi t
 
 [Demo API](../backend/functions/demo-api/index.mjs)
 
-![Lambda Demo API](../evidence/tuan1/11-Lambda-Demo-API.png)
+![Lambda Demo API](../evidence/week-1/11-Lambda-Demo-API.png)
 
-![Demo API Test](../evidence/tuan1/12-Lambda-Demo-API-Test.png)
+![Demo API Test](../evidence/week-1/12-Lambda-Demo-API-Test.png)
 
 #### d. Amazon API Gateway
 
@@ -312,9 +312,9 @@ Cấu hình hai HTTP routes:
 
 Sử dụng stage $default với Auto-deploy được bật.
 
-![API Gateway](../evidence/tuan1/13-API-Gateway.png)
+![API Gateway](../evidence/week-1/13-API-Gateway.png)
 
-![HTTP Endpoint Test](../evidence/tuan1/14-HTTP-Endpoint-Test.png)
+![HTTP Endpoint Test](../evidence/week-1/14-HTTP-Endpoint-Test.png)
 
 #### e. Lambda Worker
 
@@ -366,13 +366,13 @@ Schedule được cấu hình cơ chế retry và Dead Letter Queue.
 
 Retry của Scheduler được phân biệt với cơ chế retry HTTP bên trong Lambda Worker.
 
-![EventBridge Schedule](../evidence/tuan1/18-EventBridge-Schedule.png)
+![EventBridge Schedule](../evidence/week-1/18-EventBridge-Schedule.png)
 
-![EventBridge Target](../evidence/tuan1/19-EventBridge-Target.png)
+![EventBridge Target](../evidence/week-1/19-EventBridge-Target.png)
 
-![EventBridge Retry Policy](../evidence/tuan1/20-EventBridge-Retry-Policy.png)
+![EventBridge Retry Policy](../evidence/week-1/20-EventBridge-Retry-Policy.png)
 
-![EventBridge DLQ](../evidence/tuan1/21-EventBridge-DLQ.png)
+![EventBridge DLQ](../evidence/week-1/21-EventBridge-DLQ.png)
 
 #### g. Amazon CloudWatch
 
@@ -390,7 +390,7 @@ Các thông tin được ghi nhận:
 
 Log Retention được cấu hình thành 7 ngày trước khi thực hiện cleanup.
 
-![CloudWatch Worker Logs](../evidence/tuan1/17-CloudWatch-Worker-Logs.png)
+![CloudWatch Worker Logs](../evidence/week-1/17-CloudWatch-Worker-Logs.png)
 
 ## 3. Kết quả kiểm thử
 
@@ -465,13 +465,13 @@ Các trường hợp trên là kiểm thử chức năng nền tảng. Chưa th�
 
 **Minh chứng:**
 
-![Execution History](../evidence/tuan1/15-DynamoDB-Execution-History.png)
+![Execution History](../evidence/week-1/15-DynamoDB-Execution-History.png)
 
-![SQS Failure Message](../evidence/tuan1/16-SQS-DLQ-Message.png)
+![SQS Failure Message](../evidence/week-1/16-SQS-DLQ-Message.png)
 
-![Scheduled Execution History](../evidence/tuan1/22-Scheduler-Execution-History.png)
+![Scheduled Execution History](../evidence/week-1/22-Scheduler-Execution-History.png)
 
-![Scheduler CloudWatch Logs](../evidence/tuan1/23-Scheduler-CloudWatch-Logs.png)
+![Scheduler CloudWatch Logs](../evidence/week-1/23-Scheduler-CloudWatch-Logs.png)
 
 **Dữ liệu kiểm thử:**
 
