@@ -15,6 +15,10 @@ export type CreateJobInput = {
   };
 };
 
+export type UpdateJobInput = CreateJobInput & {
+  version: number;
+};
+
 export type CreatedJob = CreateJobInput & {
   jobId: string;
   version: number;
@@ -60,7 +64,23 @@ async function requestApi<T>(
   path: string,
   options: RequestInit,
   failureMessage: string,
-): Promise<T> {
+): Promise<T>;
+
+async function requestApi(
+  baseUrl: string | undefined,
+  path: string,
+  options: RequestInit,
+  failureMessage: string,
+  expectNoContent: true,
+): Promise<void>;
+
+async function requestApi<T>(
+  baseUrl: string | undefined,
+  path: string,
+  options: RequestInit,
+  failureMessage: string,
+  expectNoContent = false,
+): Promise<T | void> {
   if (!baseUrl) {
     throw new Error("AWS API URL is not configured.");
   }
@@ -86,6 +106,16 @@ async function requestApi<T>(
   if (response.status === 401) {
     await clearAuthSession();
     throw new Error("The API rejected your session. Please sign in again.");
+  }
+
+  if (expectNoContent && response.ok) {
+    if (response.status !== 204) {
+      throw new Error(
+        `The API returned HTTP ${response.status}; expected HTTP 204.`,
+      );
+    }
+
+    return;
   }
 
   let result: ApiResponse<T>;
@@ -213,5 +243,43 @@ export async function activateJob(
       body: JSON.stringify({ version }),
     },
     "Could not activate the job",
+  );
+}
+
+export async function updateJob(
+  jobId: string,
+  input: UpdateJobInput,
+): Promise<CreatedJob> {
+  if (!Number.isSafeInteger(input.version) || input.version < 1) {
+    throw new Error("A valid job version is required.");
+  }
+
+  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
+
+  return requestApi<CreatedJob>(
+    baseUrl,
+    `/api/v1/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+    "Could not update the job",
+  );
+}
+
+export async function deleteJob(jobId: string): Promise<void> {
+  const baseUrl = import.meta.env.VITE_JOB_API_URL?.trim();
+
+  return requestApi(
+    baseUrl,
+    `/api/v1/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "DELETE",
+    },
+    "Could not delete the job",
+    true,
   );
 }
