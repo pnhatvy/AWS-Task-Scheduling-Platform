@@ -18,11 +18,23 @@ function readPositiveInteger(value, fallback, name) {
   return parsed;
 }
 
+function readActivationRecoveryIndex(value) {
+  const name = value ?? RESOURCE_DEFAULTS.ACTIVATION_RECOVERY_INDEX;
+
+  if (typeof name !== "string" || !/^[A-Za-z0-9_.-]{3,255}$/.test(name)) {
+    throw new Error("Invalid environment variable: ACTIVATION_RECOVERY_INDEX");
+  }
+
+  return name;
+}
+
 export function loadConfig(env = process.env) {
   return Object.freeze({
     region: env.AWS_REGION || RESOURCE_DEFAULTS.REGION,
 
     jobsTable: env.JOBS_TABLE || RESOURCE_DEFAULTS.JOBS_TABLE,
+
+    activationRecoveryIndex: readActivationRecoveryIndex(env.ACTIVATION_RECOVERY_INDEX),
 
     executionsTable: env.EXECUTIONS_TABLE || RESOURCE_DEFAULTS.EXECUTIONS_TABLE,
 

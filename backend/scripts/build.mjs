@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { rm, mkdir } from "node:fs/promises";
 
-const functions = ["demo-api", "worker", "job-api", "execution-api"];
+const functions = ["demo-api", "worker", "job-api", "execution-api", "activation-recovery"];
 
 await rm("dist", { recursive: true, force: true });
 

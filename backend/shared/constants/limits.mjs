@@ -35,6 +35,7 @@ export const RESOURCE_DEFAULTS = Object.freeze({
   EXECUTIONS_TABLE: "TaskSchedulingExecutions",
   SCHEDULE_GROUP: "task-scheduling-group",
   DLQ_NAME: "task-scheduling-dlq",
+  ACTIVATION_RECOVERY_INDEX: "JobStatusUpdatedAtIndex",
 });
 
 export const SCHEDULER_LIMITS = Object.freeze({

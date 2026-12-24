@@ -84,20 +84,24 @@ export class SchedulerService {
   }
 
   async getSchedule(job) {
+    const result = await this.getScheduleDetails(job);
+
+    return {
+      scheduleArn: result.Arn,
+      state: result.State,
+    };
+  }
+
+  async getScheduleDetails(job) {
     validateScheduleIdentity(job, this.config);
 
     try {
-      const result = await this.client.send(
+      return await this.client.send(
         new GetScheduleCommand({
           Name: job.scheduleName,
           GroupName: this.config.scheduleGroup,
         }),
       );
-
-      return {
-        scheduleArn: result.Arn,
-        state: result.State,
-      };
     } catch (error) {
       throw mapSchedulerError(error, "read");
     }
