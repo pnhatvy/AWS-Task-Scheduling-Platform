@@ -1,0 +1,244 @@
+# BÁO CÁO TIẾN ĐỘ TUẦN 3
+
+## 1. Thông tin đề tài
+
+- **Đề tài:** Task Scheduling Platform (Cron-as-a-Service) with EventBridge Scheduler
+- **Nhóm đề tài:** Serverless
+- **GVHD:** TS. Huỳnh Xuân Phụng
+- **Sinh viên:** Phan Nhật Vy — **MSSV:** 24110392
+- **Môi trường:** AWS Academy Learner Lab, region us-east-1
+- **Frontend kiểm thử:** http://localhost:5174
+- **Trạng thái tuần 3:** Đang thực hiện
+- **Thời gian đã ghi nhận:** Khoảng 5–6 giờ ngày 22/12/2026,
+  do sinh viên ước tính. Các phiên tiếp theo chưa được cộng.
+
+## 2. Công việc đã thực hiện
+
+- Tích hợp frontend với Job API và Execution History API trên AWS.
+- Cấu hình Cognito để đăng nhập và đăng xuất.
+- Cấu hình JWT authorizer, scope openid và CORS cho Management API.
+- Triển khai và bật chức năng kích hoạt Job trong Job API Lambda.
+- Kiểm thử Scheduler gọi Worker và frontend đọc lịch sử thực thi.
+- Kiểm thử HTTP 500, retry và xác nhận gửi DLQ qua Worker logs.
+- Cấu hình thời hạn lưu logs và hai CloudWatch alarms.
+- Kiểm thử PATCH và bảo vệ xung đột version.
+- Bổ sung Edit/Delete trên frontend và kiểm thử với AWS thật.
+- Thu thập minh chứng, chuẩn hóa đường dẫn và push mã nguồn lên GitHub.
+
+## 3. Kết quả đạt được
+
+### 3.1. Xác thực và bảo vệ API
+
+Frontend sử dụng Cognito và Authorization Code Flow với PKCE.
+API client gửi access token qua Authorization header.
+Management API sử dụng JWT authorizer và scope openid.
+
+| Trường hợp | Kết quả quan sát |
+|---|---|
+| Đăng nhập frontend | Thành công |
+| Đăng xuất frontend | Thành công |
+| Request không có token | HTTP 401 |
+| Request dùng token không hợp lệ | HTTP 401 trên Job API và Execution History API |
+| Preflight từ http://localhost:5174 | Có các CORS headers phù hợp |
+| Preflight từ https://untrusted.example | HTTP 204, không có Access-Control-Allow-Origin |
+
+CORS kiểm soát quyền đọc response của trang web trong trình duyệt;
+JWT authorizer thực hiện kiểm tra xác thực API.
+Các kết quả trên là kiểm thử chức năng xác thực và CORS cơ bản,
+chưa phải kiểm thử bảo mật toàn diện.
+
+**Commit:** `2996866`; minh chứng bổ sung trong `1d62b89`.
+
+**Minh chứng:**
+[Đăng nhập](../evidence/week-3/20-Cognito-Frontend-Sign-In.png),
+[JWT authorizer](../evidence/week-3/23-Management-API-JWT-Authorizer.png),
+[Token sai trả 401](../evidence/week-3/66-Management-Invalid-Token-401.png),
+[Origin ngoài danh sách](../evidence/week-3/67-CORS-Untrusted-Origin.png).
+
+### 3.2. Tích hợp Job API và kích hoạt lịch
+
+- Frontend tạo Job qua Management API, nhận HTTP 201.
+- Job được lưu trong DynamoDB và có schedule ban đầu DISABLED.
+- Frontend đọc và hiển thị danh sách Job từ AWS.
+- Activation được bật bằng ENABLE_JOB_ACTIVATION=true trong Job API Lambda.
+- Sau thao tác Activate trên frontend, Scheduler được xác minh ENABLED.
+- Worker tự chạy theo lịch; frontend hiển thị execution SUCCESS,
+  HTTP 200 và một attempt.
+- Execution được đối chiếu bằng Job ID và Execution ID trong DynamoDB
+  và CloudWatch Worker logs.
+
+**Commit:** `2996866`; minh chứng trong `1d62b89`.
+
+**Minh chứng:**
+[Tạo Job qua API](../evidence/week-3/32a-Frontend-AWS-Create-Job-HTTP.png),
+[Kết quả activation](../evidence/week-3/47-Frontend-Job-Activation-Result.png),
+[Scheduler ENABLED](../evidence/week-3/48-Activated-Scheduler-State.png),
+[Execution thành công](../evidence/week-3/49-Frontend-Scheduled-Execution-Success.png),
+[Worker logs](../evidence/week-3/51-Scheduled-Execution-Worker-Logs.png).
+
+### 3.3. Retry và xác nhận gửi DLQ
+
+Job thử gọi endpoint /error do dự án quản lý, sử dụng GET,
+maxRetries=2 và baseDelayMs=1000.
+
+| Nội dung | Kết quả |
+|---|---|
+| HTTP response | 500 |
+| Số attempts | 3 |
+| Số retries | 2 |
+| Thời gian chờ retry trong log | 1000 ms, sau đó 2000 ms |
+| Execution status | FAILED |
+| Error code | RETRY_EXHAUSTED |
+| Xác nhận gửi DLQ trong Worker logs | dlqDelivery: DELIVERED |
+
+Frontend, DynamoDB và Worker logs khớp execution thử lỗi mới.
+DELIVERED cho biết Worker đã nhận xác nhận gửi thành công từ SQS.
+
+Lần đọc trực tiếp queue chưa trả về message khớp execution mới.
+Message đọc được thuộc Job thử cũ ngày 17/12.
+Vì vậy, báo cáo phân biệt xác nhận gửi DLQ qua Worker logs
+với việc đọc trực tiếp message mới trong queue.
+
+Job thử lỗi đã được xóa qua API; Scheduler và trạng thái
+DELETED trong DynamoDB đã được kiểm tra.
+
+**Commit minh chứng:** `1d62b89`.
+
+**Minh chứng:**
+[Frontend FAILED](../evidence/week-3/60-Frontend-Retry-Execution-Failed.png),
+[Execution DynamoDB](../evidence/week-3/63-Retry-Failed-Execution-DynamoDB.png),
+[Worker xác nhận DELIVERED](../evidence/week-3/65-Retry-Worker-DLQ-Delivered.png),
+[Xác minh xóa Job thử](../evidence/week-3/62-Retry-Test-Job-Deletion-Verified.png).
+
+### 3.4. CloudWatch monitoring
+
+- Năm Lambda log groups của dự án được đặt retention 30 ngày.
+- Alarm task-scheduling-worker-errors theo dõi AWS/Lambda Errors:
+  Sum >= 1 trong kỳ 300 giây.
+- Alarm task-scheduling-dlq-visible theo dõi
+  ApproximateNumberOfMessagesVisible: Maximum >= 1 trong kỳ 300 giây.
+- Cả hai dùng một evaluation period và treat-missing-data=notBreaching.
+- Không cấu hình hành động thông báo.
+- DLQ alarm chuyển ALARM khi metric ghi nhận giá trị 2.
+- Worker alarm ở OK do dữ liệu thiếu được xử lý theo notBreaching;
+  chưa kiểm thử chuyển trạng thái bằng một lỗi Lambda mới.
+
+HTTP task FAILED được Worker xử lý bình thường không nhất thiết
+làm tăng Lambda Errors. Đây là hai loại kết quả khác nhau.
+
+**Commit minh chứng:** `1d62b89`.
+
+**Minh chứng:**
+[Log retention](../evidence/week-3/55-CloudWatch-Log-Retention.png),
+[Alarm states](../evidence/week-3/56-CloudWatch-Alarm-States.png).
+
+### 3.5. Cập nhật Job và bảo vệ version
+
+- PATCH thành công trả HTTP 200.
+- Tên và lịch mới được đối chiếu trong DynamoDB và Scheduler.
+- Schedule vẫn DISABLED sau cập nhật.
+- PATCH dùng version cũ trả HTTP 409 VERSION_CONFLICT.
+- Đọc nhất quán từ DynamoDB xác nhận request bị từ chối
+  không thay đổi dữ liệu.
+
+**Commit minh chứng:** `1d62b89`.
+
+**Minh chứng:**
+[PATCH thành công](../evidence/week-3/68-Job-PATCH-HTTP-Response.png),
+[DynamoDB và Scheduler](../evidence/week-3/69-Job-PATCH-DynamoDB-Scheduler.png),
+[Version conflict](../evidence/week-3/70-Job-PATCH-Version-Conflict.png).
+
+### 3.6. Edit/Delete trên frontend
+
+- Edit đọc dữ liệu và version mới nhất trước khi mở form.
+- Save changes gửi PATCH kèm version.
+- Tên và lịch sửa từ giao diện vẫn hiển thị đúng sau reload.
+- Delete hiển thị xác nhận với tên và Job ID.
+- Cancel không xóa Job; các nút hoạt động lại.
+- Xác nhận Delete thành công làm danh sách tải lại.
+- Scheduler được xác minh không còn schedule của Job đã xóa.
+- DynamoDB giữ bản ghi với Status và ScheduleState là DELETED.
+- Lịch sử của Job thử thành công trước đó vẫn đọc được sau khi xóa.
+
+Các thao tác này được thử trên frontend local gọi AWS APIs thật.
+
+**Commit:** `46ccffd`.
+
+**Minh chứng:**
+[Edit thành công](../evidence/week-3/71-Frontend-Edit-Job-Result.png),
+[Sau reload](../evidence/week-3/72-Frontend-Edited-Job-After-Reload.png),
+[Xác nhận Delete](../evidence/week-3/73-Frontend-Delete-Confirmation.png),
+[Cancel Delete](../evidence/week-3/74-Frontend-Delete-Cancelled.png),
+[Delete thành công](../evidence/week-3/75-Frontend-Delete-Job-Result.png),
+[Xác minh AWS](../evidence/week-3/76-Frontend-Delete-AWS-Verified.png),
+[Lịch sử sau xóa](../evidence/week-3/54-Execution-History-After-Job-Delete.png).
+
+## 4. Kiểm tra mã nguồn đã ghi nhận
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Backend tests | 52 file, 731 tests passed |
+| Backend lint và kiểm tra định dạng | Đạt |
+| Build Lambda | Bốn functions build thành công |
+| Frontend lint | Đạt |
+| Frontend TypeScript check và build | Đạt |
+| Git diff whitespace checks | Đạt |
+
+Đây là kết quả các lần chạy trong quá trình triển khai,
+không phải một lần chạy mới khi soạn báo cáo.
+
+## 5. Khó khăn và phần chưa xác minh
+
+- Credential Learner Lab từng bị explicit deny bởi voc-cancel-cred.
+  Sau khi khởi động lại phiên và cập nhật credential, đọc logs hoạt động lại.
+- Một GET Job từng trả HTTP 500; lần thử sau trả 200.
+  Chưa đủ log để kết luận nguyên nhân lỗi ban đầu.
+- Việc xử lý mảng JSON trong PowerShell từng gây lỗi lọc output;
+  đã sửa cách duyệt từng phần tử.
+- Chưa đọc trực tiếp được message DLQ khớp execution thử lỗi mới.
+- Message ngày 17/12 vẫn đọc được trong phiên ngày 22/12 dù queue báo
+  retention 4 ngày; nguyên nhân chưa được xác minh.
+- Automatic recovery cho Job kẹt ACTIVATING chưa triển khai.
+- Chưa xác minh hosted frontend deployment.
+- Còn rà soát infrastructure automation và các khoảng trống kiểm thử.
+- Chưa ghi nhận chi phí cuối phiên và chưa xác minh cleanup toàn bộ.
+  End Lab không đồng nghĩa xóa tất cả tài nguyên AWS.
+
+## 6. Thời gian và worklog
+
+Ngày 22/12/2026: khoảng 5–6 giờ, do sinh viên ước tính cho toàn phiên.
+Chưa có số đo riêng cho từng nhóm việc.
+
+Yêu cầu tối thiểu là 8 giờ/tuần. Các phiên tiếp theo sẽ được bổ sung
+theo thời gian thực hiện; báo cáo chưa xác nhận đã đủ thời lượng tuần.
+
+Chi tiết: [Worklog tuần 3](../worklogs/week3-worklog.md).
+
+## 7. Sản phẩm và commit
+
+- GitHub: https://github.com/pnhatvy/AWS-Task-Scheduling-Platform
+- Minh chứng: [evidence/week-3](../evidence/week-3/)
+
+| Commit | Nội dung |
+|---|---|
+| 2996866 | Cognito authentication và AWS activation integration |
+| 6c68ffc | Chuẩn hóa đường dẫn evidence và các liên kết tài liệu |
+| 1d62b89 | Minh chứng tích hợp, bảo mật và monitoring đến ảnh 70 |
+| 46ccffd | Edit/Delete frontend và minh chứng 71–76 |
+
+## 8. Sử dụng AI hỗ trợ
+
+Codex hỗ trợ phân tích code, đề xuất giải pháp, cung cấp code và lệnh,
+hướng dẫn kiểm thử, đối chiếu kết quả và soạn nội dung tài liệu.
+
+Sinh viên thực hiện chỉnh sửa mã nguồn, chạy kiểm tra, thao tác AWS,
+thu thập minh chứng và commit/push.
+Các kết quả chưa xác minh được ghi rõ trong báo cáo.
+
+## 9. Kế hoạch tiếp theo
+
+- Hoàn thiện và đồng bộ tài liệu tuần 3.
+- Rà scripts triển khai theo cấu hình hiện tại.
+- Rà các khoảng trống kiểm thử và tài nguyên AWS còn lại.
+- Ghi nhận chi phí và cleanup theo phạm vi được xác nhận.
+- Bổ sung worklog của các phiên tiếp theo trước khi chốt báo cáo.

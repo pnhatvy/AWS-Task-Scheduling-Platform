@@ -1,0 +1,91 @@
+# WEEK 3 - WORKLOG
+
+## 1. Thông tin sinh viên
+
+| Thông tin | Nội dung |
+|---|---|
+| Sinh viên | Phan Nhật Vy |
+| MSSV | 24110392 |
+| Đề tài | Task Scheduling Platform (Cron-as-a-Service) |
+| Tuần thực hiện | Week 3 |
+| Vai trò | Phát triển, triển khai, kiểm thử và viết tài liệu |
+| Trạng thái | Đang thực hiện |
+
+## 2. Nhật ký thời gian
+
+| Ngày | Nội dung phiên làm việc | Thời gian |
+|---|---|---|
+| 22/12/2026 | Tích hợp frontend với AWS; cấu hình Cognito, JWT và CORS; triển khai activation; kiểm thử thực thi, retry, DLQ, monitoring và quản lý Job; thu thập minh chứng và cập nhật GitHub | Khoảng 5–6 giờ |
+
+Thời gian do sinh viên ước tính cho toàn phiên, chưa có số đo riêng
+cho từng nhóm công việc.
+
+Tổng thời gian đã ghi nhận: khoảng 5–6 giờ.
+Yêu cầu tối thiểu: 8 giờ/tuần.
+Các phiên làm việc tiếp theo sẽ được bổ sung sau khi thực hiện.
+
+## 3. Công việc và kết quả đã kiểm chứng
+
+| Nhóm việc | Kết quả | Minh chứng tuần 3 |
+|---|---|---|
+| Xác thực frontend | Đăng nhập và đăng xuất bằng Cognito | 14–21 |
+| Bảo vệ Management API | JWT authorizer, scope openid; request thiếu hoặc sai token trả 401 | 22–29, 43–44, 66 |
+| CORS | Origin localhost được phép; origin ngoài danh sách không nhận header cho phép | 29, 67 |
+| Tạo và đọc Job | Frontend gọi AWS API; đối chiếu DynamoDB và Scheduler | 31–36 |
+| Kích hoạt lịch | Triển khai code, bật activation flag và kiểm thử từ frontend | 37–48 |
+| Thực thi thành công | Scheduler gọi Worker; execution SUCCESS, HTTP 200 | 49–51 |
+| Xóa Job thử thành công | Schedule được xóa; lịch sử thực thi vẫn đọc được | 52–54 |
+| Monitoring | Log retention 30 ngày; cấu hình alarm Worker Errors và DLQ | 55–57 |
+| Retry và gửi DLQ | HTTP 500, ba attempts, hai retries; Worker logs ghi DELIVERED | 58–65 |
+| PATCH và version conflict | Cập nhật đồng bộ với Scheduler; version cũ trả 409 và không đổi dữ liệu | 68–70 |
+| Edit/Delete frontend | Edit lưu được sau reload; Cancel không xóa; xác nhận Delete được đối chiếu trên AWS | 71–76 |
+
+Minh chứng nằm trong `evidence/week-3/`.
+Một số số thứ tự có hậu tố a/b và tương ứng nhiều ảnh.
+
+## 4. Khó khăn và giới hạn còn lại
+
+- Phiên credential Learner Lab từng bị policy voc-cancel-cred chặn.
+  Sau khi khởi động lại phiên và cập nhật credential, quyền đọc logs
+  hoạt động trở lại.
+- Một request GET Job từng trả HTTP 500; request sau khi khôi phục
+  phiên lab trả 200. Chưa đủ log để kết luận nguyên nhân lỗi ban đầu.
+- Lệnh xử lý mảng JSON trong PowerShell từng gây lỗi hiển thị;
+  đã điều chỉnh để duyệt từng phần tử.
+- Đã xác minh frontend, DynamoDB và Worker logs khớp execution lỗi mới.
+  Worker ghi nhận dlqDelivery: DELIVERED, nhưng chưa đọc trực tiếp được
+  message SQS khớp execution đó.
+- Message cũ ngày 17/12 vẫn được đọc trong phiên ngày 22/12 dù queue
+  báo retention 4 ngày; nguyên nhân chưa được xác minh.
+- Automatic recovery cho Job kẹt ở ACTIVATING chưa triển khai.
+- Chưa xác minh triển khai frontend lên môi trường hosting.
+- Chưa kiểm thử alarm Worker Errors bằng một lỗi Lambda mới.
+- Chưa xác minh cleanup toàn bộ tài nguyên hoặc chi phí cuối phiên.
+  End Lab không đồng nghĩa xóa toàn bộ tài nguyên.
+
+## 5. Commit đã lưu trên GitHub
+
+| Commit | Nội dung |
+|---|---|
+| 2996866 | Cognito authentication và tích hợp AWS activation |
+| 6c68ffc | Chuẩn hóa đường dẫn evidence theo tuần |
+| 1d62b89 | Minh chứng tích hợp, bảo mật và monitoring đến ảnh 70 |
+| 46ccffd | Edit/Delete frontend và minh chứng 71–76 |
+
+## 6. Công việc tiếp theo
+
+- Cập nhật README, báo cáo và worklog tuần 3.
+- Rà soát scripts triển khai và mức độ phù hợp với cấu hình hiện tại.
+- Rà các khoảng trống kiểm thử và tài nguyên AWS còn lại.
+- Ghi nhận chi phí và thực hiện cleanup theo phạm vi được xác nhận.
+- Bổ sung thời gian thực tế của các phiên tiếp theo.
+
+## 7. Sử dụng công cụ AI
+
+Codex hỗ trợ phân tích code, đề xuất phương án, cung cấp code và lệnh,
+hướng dẫn kiểm thử, đối chiếu output và soạn nội dung tài liệu.
+
+Sinh viên thực hiện chỉnh sửa file, chạy kiểm tra, thao tác AWS,
+thu thập minh chứng và commit/push.
+Kết quả được ghi theo output và minh chứng đã cung cấp;
+các phần chưa xác minh được nêu riêng.

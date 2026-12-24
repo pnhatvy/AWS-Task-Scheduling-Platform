@@ -81,31 +81,69 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 - AWS foundation deployment.
 - Lambda Worker proof of concept.
 - Manual and scheduled execution testing.
-- AWS resource cleanup.
+- AWS resource cleanup for the Week 1 session.
 
-### Week 2 - In Progress
+### Week 2 - Recorded Milestone
 
-| Component | Status |
+The core backend, dynamic scheduling, Worker retry/DLQ handling and
+Execution History API were implemented and tested in AWS Learner Lab.
+Activation was tested through a temporary HTTP API using IAM authorization.
+
+At the end of Week 2, the frontend had been partially tested with a local
+mock API. Frontend integration, authentication, CORS and monitoring
+continued in Week 3.
+
+See [Week 2 Report](reports/week2-report.md) for the results recorded
+at that milestone.
+
+### Week 3 - In Progress
+
+| Area | Verified result |
 |---|---|
-| Project Audit | Completed |
-| Backend Standardization | Completed |
-| AWS Foundation Redeployment | Completed |
-| Job Management API | Implemented; basic operations tested on AWS |
-| Dynamic Schedule Management | Implemented; activation tested using temporary AWS resources |
-| Worker Upgrade | Implemented; success, retry, DLQ and duplicate-event scenarios tested on AWS |
-| Execution History API | Implemented; execution history tested on AWS |
-| UI/UX Design | Design specification and frontend preview available |
-| React Frontend | Main screens implemented; partially tested with a local mock API |
-| System Integration | In progress; frontend is not yet connected to AWS APIs |
-| Integration Testing | Component flows tested; complete end-to-end testing remains pending |
+| Authentication | Cognito sign-in and sign-out tested from the local frontend |
+| Management API | HTTP API configured with JWT authorization and the openid scope |
+| Authorization checks | Requests without a token or with an invalid token returned HTTP 401 |
+| CORS | Allowed localhost origin tested; an untrusted origin received no Access-Control-Allow-Origin header |
+| Job creation and listing | Tested from the frontend against AWS APIs |
+| Job editing | Form loads current data; changes persist after reload |
+| Version protection | A stale PATCH version returned HTTP 409 without changing stored data |
+| Job activation | Tested from the frontend; actual Scheduler state verified as ENABLED |
+| Scheduled execution | Successful execution verified across frontend, DynamoDB and Worker logs |
+| Retry and DLQ delivery | HTTP 500 produced three attempts and RETRY_EXHAUSTED; Worker logs recorded dlqDelivery: DELIVERED |
+| Job deletion | Confirmation, cancellation and deletion tested from the frontend; Scheduler and DynamoDB verified |
+| Execution history | History remained accessible after deletion of the successful test Job |
+| Log retention | Five project Lambda log groups configured for 30 days |
+| Monitoring | Worker Errors and DLQ visible-message alarms configured; the DLQ alarm entered ALARM on an observed value of 2 |
 
-The Job API, Worker, Scheduler and Execution History components have been
-tested on AWS Learner Lab. A temporary HTTP API using IAM authorization was
-used to test job activation.
+The frontend integration was tested locally against AWS APIs at
+http://localhost:5174. A hosted frontend deployment has not been verified.
 
-The main Lambda handler still disables the activation route by default.
-Frontend integration with AWS, user authentication, CORS and automatic
-recovery of interrupted activation remain pending.
+Activation and inspection are disabled unless the Job API Lambda environment
+sets ENABLE_JOB_ACTIVATION to exactly true. This setting was enabled and
+verified during Week 3 testing.
+
+The new failed execution was matched between the frontend, DynamoDB and
+Worker logs. Direct retrieval of its matching SQS message remains unverified;
+the queue inspection returned messages from earlier tests.
+
+Test schedules explicitly deleted during these flows were verified absent.
+Ending a Learner Lab session does not establish that all AWS resources have
+been deleted.
+
+### Commit References
+
+| Commit | Contents |
+|---|---|
+| 2996866 | Cognito authentication, authenticated AWS API client and activation integration |
+| 6c68ffc | Standardized weekly evidence paths and updated document references |
+| 1d62b89 | Week 3 integration, security and monitoring evidence through image 70 |
+| 46ccffd | Frontend Edit/Delete implementation and evidence images 71-76 |
+
+Week 3 evidence is stored in [evidence/week-3](evidence/week-3/).
+Draft progress documents are available:
+[Week 3 Report](reports/week3-report.md) and
+[Week 3 Worklog](worklogs/week3-worklog.md).
+Infrastructure review and final weekly reporting remain in progress.
 
 ## 9. Backend Development
 
@@ -130,15 +168,26 @@ recovery of interrupted activation remain pending.
 
     npm run build
 
-### Latest Local Test Results
+### Last Recorded Local Checks
+
+These results were recorded during the Week 3 implementation.
+They are not a new test run performed while updating this document.
 
 | Metric | Result |
 |---|---|
-| Backend test files | 51/51 passed |
-| Backend tests | 724/724 passed |
+| Backend test files | 52/52 passed |
+| Backend tests | 731/731 passed |
 | Backend ESLint and Prettier | Passed |
 | Backend Lambda build | 4/4 successful |
-| Frontend lint and build | Passed |
+| Frontend lint, TypeScript check and build | Passed |
+| Git diff whitespace checks | Passed |
+
+Backend test evidence:
+[evidence/week-3/37-Activation-Backend-Tests.png](evidence/week-3/37-Activation-Backend-Tests.png).
+
+Frontend Edit/Delete was subsequently checked with lint and build,
+then tested against AWS APIs. Its integration evidence is recorded
+in images 71-76.
 
 ### Implemented Job Management Routes
 
@@ -149,34 +198,57 @@ recovery of interrupted activation remain pending.
 | GET | /api/v1/jobs/{jobId} |
 | PATCH | /api/v1/jobs/{jobId} |
 | DELETE | /api/v1/jobs/{jobId} |
+| POST | /api/v1/jobs/{jobId}/activate |
+| GET | /api/v1/jobs/{jobId}/activation |
+
+Activation and inspection require ENABLE_JOB_ACTIVATION=true in the
+Job API Lambda environment. Inspection is read-only and applies to
+Jobs in ACTIVATING state.
+
+### Implemented Execution History Routes
+
+| Method | Endpoint |
+|---|---|
+| GET | /api/v1/jobs/{jobId}/executions |
+| GET | /api/v1/jobs/{jobId}/executions/{executionKey} |
 
 ### Current Limitations
 
-- The main Job API handler keeps the activation route disabled by default.
-- Automatic recovery for jobs stuck in `ACTIVATING` is not implemented.
-- Frontend has been tested with a local mock API, not with AWS APIs.
-- Authentication and CORS for frontend integration remain pending.
-- Active job quota checking is not atomic.
-- Cron validation is preliminary.
+- Automatic recovery for Jobs stuck in ACTIVATING is not implemented.
+- Active Job quota checking is not atomic.
+- Cron validation is preliminary; Scheduler performs additional validation.
 - Exactly-once HTTP execution is not guaranteed.
-- Complete end-to-end testing and infrastructure updates remain pending.
+- A hosted frontend deployment has not been verified.
+- Full regression coverage and infrastructure automation review remain pending.
+- Direct retrieval of the new Week 3 failed execution's matching SQS message
+  remains unverified; Worker logs recorded confirmed DLQ delivery.
+- CloudWatch alarms have no notification actions configured.
+- The Worker Errors alarm was configured, but its transition on a new
+  Lambda execution error has not been tested.
 
 ### Worker Upgrade - Week 2
+
 <!-- task6-docs -->
 
-The Worker validates Scheduler events, loads eligible Jobs, claims an execution
-in DynamoDB, performs HTTP requests, and records execution results. A failed
-execution can be sent to the application DLQ.
+The Worker validates Scheduler events, loads eligible Jobs, claims an
+execution in DynamoDB, performs HTTP requests, and records execution results.
+A failed execution can be sent to the application DLQ.
 
 - GET retries selected transient failures; POST is attempted at most once.
 - Duplicate execution claims are suppressed, but exactly-once HTTP execution
   is not guaranteed.
-- Demo API provides deterministic local test endpoints.
-- Worker Integration/handler tests: 33 passed.
-- Lambda handler import smoke tests: 3/3 passed.
-- npm audit and npm audit --omit=dev: 0 reported vulnerabilities.
+- Demo API provides deterministic test endpoints.
 
-The upgraded Worker and Execution History Lambda have been tested on AWS.
-Further frontend integration, authentication, CORS and complete end-to-end
-testing remain pending. See docs/architecture/system-architecture.md for the
-Worker flow.
+The following results were recorded at the Week 2 milestone:
+
+- Worker integration/handler tests: 33 passed.
+- Lambda handler import smoke tests: 3/3 passed.
+- npm audit and npm audit --omit=dev: 0 reported vulnerabilities at that time.
+
+Week 3 subsequently verified frontend integration, Cognito authentication,
+CORS, scheduled success, HTTP retry, confirmed DLQ delivery and frontend
+Edit/Delete against AWS.
+
+See [System Architecture](docs/architecture/system-architecture.md)
+for the documented Worker flow. Older documents may describe their
+original milestone and should be read together with the Week 3 status above.
