@@ -173,6 +173,32 @@ Các thao tác này được thử trên frontend local gọi AWS APIs thật.
 [Xác minh AWS](../evidence/week-3/76-Frontend-Delete-AWS-Verified.png),
 [Lịch sử sau xóa](../evidence/week-3/54-Execution-History-After-Job-Delete.png).
 
+### 3.7. Script kiểm tra cấu hình tuần 3
+
+Đã bổ sung `infrastructure/scripts/verify-week3.ps1` để tự động hóa
+việc đọc và đối chiếu cấu hình AWS đã chốt.
+
+Script kiểm tra Lambda, activation flag, DynamoDB key schema,
+DLQ, Scheduler group, Management API, CORS, JWT authorizer,
+routes, integrations, log retention và cấu hình alarms.
+
+Ngày 24/12/2026, sinh viên chạy script trên AWS Learner Lab:
+19 kiểm tra đạt, 0 thất bại, exit code 0.
+Account được kiểm tra riêng trước các kiểm tra tài nguyên.
+
+Trạng thái Worker alarm là OK; DLQ alarm là ALARM.
+Script đánh giá cấu hình alarm, không yêu cầu mọi alarm phải ở OK.
+
+Kết quả này không thay thế kiểm thử toàn luồng, kiểm tra tags,
+đối chiếu message của một execution cụ thể, chi phí hoặc cleanup.
+
+Qua rà soát, các script foundation cũ chưa bao phủ đầy đủ tài nguyên
+tuần 3 và vẫn sử dụng retention 7 ngày. Chưa chạy lại deploy/cleanup
+bằng các script cũ trên cấu hình hiện tại.
+
+**Minh chứng:**
+[Kiểm tra cấu hình AWS](../evidence/week-3/77-Week3-Configuration-Verification.png).
+
 ## 4. Kiểm tra mã nguồn đã ghi nhận
 
 | Kiểm tra | Kết quả |
@@ -200,7 +226,9 @@ không phải một lần chạy mới khi soạn báo cáo.
   retention 4 ngày; nguyên nhân chưa được xác minh.
 - Automatic recovery cho Job kẹt ACTIVATING chưa triển khai.
 - Chưa xác minh hosted frontend deployment.
-- Còn rà soát infrastructure automation và các khoảng trống kiểm thử.
+- Đã bổ sung script verification chỉ đọc; các script deploy/cleanup
+  foundation cũ chưa được cập nhật cho toàn bộ cấu hình tuần 3.
+  Các khoảng trống kiểm thử vẫn cần rà soát.
 - Chưa ghi nhận chi phí cuối phiên và chưa xác minh cleanup toàn bộ.
   End Lab không đồng nghĩa xóa tất cả tài nguyên AWS.
 

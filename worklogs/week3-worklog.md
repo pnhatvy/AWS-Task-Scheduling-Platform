@@ -16,6 +16,7 @@
 | Ngày | Nội dung phiên làm việc | Thời gian |
 |---|---|---|
 | 22/12/2026 | Tích hợp frontend với AWS; cấu hình Cognito, JWT và CORS; triển khai activation; kiểm thử thực thi, retry, DLQ, monitoring và quản lý Job; thu thập minh chứng và cập nhật GitHub | Khoảng 5–6 giờ |
+| 24/12/2026 | Cập nhật README, báo cáo và worklog; rà scripts foundation; bổ sung và chạy script verification trên AWS, đạt 19 PASS / 0 FAIL | Phiên đang thực hiện; chưa cộng thời gian |
 
 Thời gian do sinh viên ước tính cho toàn phiên, chưa có số đo riêng
 cho từng nhóm công việc.
@@ -39,6 +40,7 @@ Các phiên làm việc tiếp theo sẽ được bổ sung sau khi thực hiệ
 | Retry và gửi DLQ | HTTP 500, ba attempts, hai retries; Worker logs ghi DELIVERED | 58–65 |
 | PATCH và version conflict | Cập nhật đồng bộ với Scheduler; version cũ trả 409 và không đổi dữ liệu | 68–70 |
 | Edit/Delete frontend | Edit lưu được sau reload; Cancel không xóa; xác nhận Delete được đối chiếu trên AWS | 71–76 |
+| Verification cấu hình AWS | Script chỉ đọc kiểm tra cấu hình; ngày 24/12/2026 đạt 19 PASS, 0 FAIL, exit code 0 | 77 |
 
 Minh chứng nằm trong `evidence/week-3/`.
 Một số số thứ tự có hậu tố a/b và tương ứng nhiều ảnh.

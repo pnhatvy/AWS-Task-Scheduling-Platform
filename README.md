@@ -143,7 +143,9 @@ Week 3 evidence is stored in [evidence/week-3](evidence/week-3/).
 Draft progress documents are available:
 [Week 3 Report](reports/week3-report.md) and
 [Week 3 Worklog](worklogs/week3-worklog.md).
-Infrastructure review and final weekly reporting remain in progress.
+Week 3 configuration verification is available.
+The legacy foundation deployment/cleanup scripts still require updates;
+final weekly reporting remains in progress.
 
 ## 9. Backend Development
 
@@ -252,3 +254,39 @@ Edit/Delete against AWS.
 See [System Architecture](docs/architecture/system-architecture.md)
 for the documented Worker flow. Older documents may describe their
 original milestone and should be read together with the Week 3 status above.
+
+## 10. AWS Configuration Verification - Week 3
+
+The read-only verification script checks the expected Week 3 configuration:
+
+- Four Lambda functions and the Job API activation flag.
+- DynamoDB table key schemas, DLQ identity and Scheduler group.
+- Management HTTP API, CORS, stage, JWT authorizer and nine routes.
+- Route targets and Lambda integrations.
+- Five Lambda log groups with 30-day retention.
+- Worker Errors and DLQ visible-message alarm configurations.
+
+Run from the repository root with an active Learner Lab session and
+valid AWS CLI credentials:
+
+```powershell
+& .\infrastructure\scripts\verify-week3.ps1
+$LASTEXITCODE
+```
+
+Recorded result on 2026-12-24: 19 checks passed, 0 failed, exit code 0.
+The AWS account identity is checked separately before resource verification.
+
+Alarm states are informational: ALARM does not fail a configuration check
+when the alarm configuration matches the expected values.
+
+This script does not establish end-to-end execution success, message
+delivery for a specific execution, resource tags, cost or completed cleanup.
+
+Evidence:
+[Week 3 configuration verification](evidence/week-3/77-Week3-Configuration-Verification.png).
+
+The legacy foundation scripts target an earlier configuration.
+Their deployment and verification logic still uses 7-day log retention,
+and their resource coverage does not include all Week 3 resources.
+They should be reviewed and updated before reuse against this environment.
