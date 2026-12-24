@@ -74,6 +74,21 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 
 ## 8. Current Status
 
+### Environment Checkpoint - 2026-12-24
+
+The listed Week 3 AWS project resources in us-east-1 were deleted
+after testing. Post-cleanup verification recorded 9 passes and 0 failures.
+The Learner Lab budget display showed Used $0 of $50 at the checkpoint;
+this is not a reconciled final cost.
+
+The implementation and test results below describe recorded milestones.
+AWS resources must be recreated before further integration testing.
+Update frontend configuration and verification-script parameters with
+the newly created API and Cognito identifiers.
+
+Cleanup evidence:
+[Post-cleanup verification](evidence/week-3/84-Post-Cleanup-Verification.png).
+
 ### Week 1 - Completed
 
 - Project initialization and research.
@@ -96,7 +111,7 @@ continued in Week 3.
 See [Week 2 Report](reports/week2-report.md) for the results recorded
 at that milestone.
 
-### Week 3 - In Progress
+### Week 3 - Completed Milestone
 
 | Area | Verified result |
 |---|---|
@@ -138,14 +153,20 @@ been deleted.
 | 6c68ffc | Standardized weekly evidence paths and updated document references |
 | 1d62b89 | Week 3 integration, security and monitoring evidence through image 70 |
 | 46ccffd | Frontend Edit/Delete implementation and evidence images 71-76 |
+| 1f58163 | Báo cáo tiến độ và worklog tuần 3 |
+| 0d5d136 | Script verification AWS chỉ đọc và minh chứng 77 |
 
 Week 3 evidence is stored in [evidence/week-3](evidence/week-3/).
-Draft progress documents are available:
+Week 3 milestone documents are available:
 [Week 3 Report](reports/week3-report.md) and
 [Week 3 Worklog](worklogs/week3-worklog.md).
-Week 3 configuration verification is available.
-The legacy foundation deployment/cleanup scripts still require updates;
-final weekly reporting remains in progress.
+
+The recorded integration, security, monitoring and cleanup milestone
+is complete. Remaining limitations are documented for Week 4 review.
+The legacy deployment/cleanup scripts require updates before reuse.
+
+Learner Lab was ended after cleanup verification on 2026-12-24:
+[Session ended](evidence/week-3/85-Learner-Lab-Ended.png).
 
 ## 9. Backend Development
 
@@ -221,7 +242,7 @@ Jobs in ACTIVATING state.
 - Cron validation is preliminary; Scheduler performs additional validation.
 - Exactly-once HTTP execution is not guaranteed.
 - A hosted frontend deployment has not been verified.
-- Full regression coverage and infrastructure automation review remain pending.
+- Full regression coverage and updates to deployment/cleanup automation remain pending.
 - Direct retrieval of the new Week 3 failed execution's matching SQS message
   remains unverified; Worker logs recorded confirmed DLQ delivery.
 - CloudWatch alarms have no notification actions configured.

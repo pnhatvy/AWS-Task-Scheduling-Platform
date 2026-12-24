@@ -9,21 +9,22 @@
 | Đề tài | Task Scheduling Platform (Cron-as-a-Service) |
 | Tuần thực hiện | Week 3 |
 | Vai trò | Phát triển, triển khai, kiểm thử và viết tài liệu |
-| Trạng thái | Đang thực hiện |
+| Trạng thái | Hoàn thành mốc tuần 3 đã ghi nhận |
 
 ## 2. Nhật ký thời gian
 
-| Ngày | Nội dung phiên làm việc | Thời gian |
+| Ngày | Nội dung phiên làm việc | Thời gian ước tính |
 |---|---|---|
-| 22/12/2026 | Tích hợp frontend với AWS; cấu hình Cognito, JWT và CORS; triển khai activation; kiểm thử thực thi, retry, DLQ, monitoring và quản lý Job; thu thập minh chứng và cập nhật GitHub | Khoảng 5–6 giờ |
-| 24/12/2026 | Cập nhật README, báo cáo và worklog; rà scripts foundation; bổ sung và chạy script verification trên AWS, đạt 19 PASS / 0 FAIL | Phiên đang thực hiện; chưa cộng thời gian |
+| 22/12/2026 | Tích hợp frontend với AWS; cấu hình Cognito, JWT và CORS; triển khai activation; kiểm thử thực thi, retry, DLQ, monitoring và quản lý Job; thu thập minh chứng và cập nhật GitHub | Khoảng 7–8 giờ |
+| 24/12/2026 | Cập nhật tài liệu; rà scripts foundation; bổ sung và chạy verification đạt 19 PASS / 0 FAIL; kiểm tra ngân sách; cleanup tài nguyên dự án và xác minh sau cleanup | Khoảng 2–3 giờ |
 
-Thời gian do sinh viên ước tính cho toàn phiên, chưa có số đo riêng
-cho từng nhóm công việc.
+Tổng thời gian do sinh viên ước tính hồi cứu: khoảng 10 giờ.
+Thời lượng ngày 22/12 được sinh viên ước tính khoảng 7–8 giờ. Ngày 24/12 được phân bổ phần còn lại
+từ tổng thời gian ước tính.
 
-Tổng thời gian đã ghi nhận: khoảng 5–6 giờ.
+Các khoảng theo ngày là phân bổ gần đúng, không phải số đo độc lập.
+Chưa có nhật ký bấm giờ riêng cho từng nhóm công việc.
 Yêu cầu tối thiểu: 8 giờ/tuần.
-Các phiên làm việc tiếp theo sẽ được bổ sung sau khi thực hiện.
 
 ## 3. Công việc và kết quả đã kiểm chứng
 
@@ -41,6 +42,8 @@ Các phiên làm việc tiếp theo sẽ được bổ sung sau khi thực hiệ
 | PATCH và version conflict | Cập nhật đồng bộ với Scheduler; version cũ trả 409 và không đổi dữ liệu | 68–70 |
 | Edit/Delete frontend | Edit lưu được sau reload; Cancel không xóa; xác nhận Delete được đối chiếu trên AWS | 71–76 |
 | Verification cấu hình AWS | Script chỉ đọc kiểm tra cấu hình; ngày 24/12/2026 đạt 19 PASS, 0 FAIL, exit code 0 | 77 |
+| Cleanup và ngân sách | Lab hiển thị Used $0 of $50 tại checkpoint; đã xóa tài nguyên dự án theo phạm vi duyệt, xác minh sau cleanup đạt 9 PASS / 0 FAIL tại us-east-1 | 78–84 |
+| Kết thúc phiên | End Lab sau khi xác minh cleanup; đèn AWS đỏ, thời gian 00:00 | 85 |
 
 Minh chứng nằm trong `evidence/week-3/`.
 Một số số thứ tự có hậu tố a/b và tương ứng nhiều ảnh.
@@ -62,8 +65,11 @@ Một số số thứ tự có hậu tố a/b và tương ứng nhiều ảnh.
 - Automatic recovery cho Job kẹt ở ACTIVATING chưa triển khai.
 - Chưa xác minh triển khai frontend lên môi trường hosting.
 - Chưa kiểm thử alarm Worker Errors bằng một lỗi Lambda mới.
-- Chưa xác minh cleanup toàn bộ tài nguyên hoặc chi phí cuối phiên.
-  End Lab không đồng nghĩa xóa toàn bộ tài nguyên.
+- Ngày 24/12 đã xác minh cleanup các tài nguyên dự án được liệt kê
+  tại us-east-1, đạt 9 PASS / 0 FAIL. Kết quả không phải kiểm kê toàn
+  account ở mọi region.
+- Checkpoint ngân sách Lab hiển thị Used $0 of $50.
+  Chưa có số liệu chi phí cuối cùng được đối soát.
 
 ## 5. Commit đã lưu trên GitHub
 
@@ -73,14 +79,16 @@ Một số số thứ tự có hậu tố a/b và tương ứng nhiều ảnh.
 | 6c68ffc | Chuẩn hóa đường dẫn evidence theo tuần |
 | 1d62b89 | Minh chứng tích hợp, bảo mật và monitoring đến ảnh 70 |
 | 46ccffd | Edit/Delete frontend và minh chứng 71–76 |
+| 1f58163 | Báo cáo tiến độ và worklog tuần 3 |
+| 0d5d136 | Script verification AWS chỉ đọc và minh chứng 77 |
 
-## 6. Công việc tiếp theo
+## 6. Kế hoạch tuần 4
 
-- Cập nhật README, báo cáo và worklog tuần 3.
-- Rà soát scripts triển khai và mức độ phù hợp với cấu hình hiện tại.
-- Rà các khoảng trống kiểm thử và tài nguyên AWS còn lại.
-- Ghi nhận chi phí và thực hiện cleanup theo phạm vi được xác nhận.
-- Bổ sung thời gian thực tế của các phiên tiếp theo.
+- Dựng lại môi trường AWS và cập nhật các định danh cấu hình.
+- Chạy verification sau khi cập nhật tham số.
+- Rà regression và các giới hạn đã ghi nhận trong phạm vi được duyệt.
+- Hoàn thiện automation, triển khai frontend, demo và báo cáo cuối.
+- Theo dõi ngân sách, đối soát chi phí và cleanup sau kiểm thử.
 
 ## 7. Sử dụng công cụ AI
 

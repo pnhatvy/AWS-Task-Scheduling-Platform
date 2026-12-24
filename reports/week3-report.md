@@ -8,9 +8,11 @@
 - **Sinh viên:** Phan Nhật Vy — **MSSV:** 24110392
 - **Môi trường:** AWS Academy Learner Lab, region us-east-1
 - **Frontend kiểm thử:** http://localhost:5174
-- **Trạng thái tuần 3:** Đang thực hiện
-- **Thời gian đã ghi nhận:** Khoảng 5–6 giờ ngày 22/12/2026,
-  do sinh viên ước tính. Các phiên tiếp theo chưa được cộng.
+- **Trạng thái tuần 3:** Hoàn thành mốc tích hợp, kiểm thử và cleanup
+  đã ghi nhận; các giới hạn còn lại được nêu tại mục 5.
+- **Tổng thời gian ước tính:** Khoảng 10 giờ, theo ước tính hồi cứu
+  được sinh viên cập nhật; phân bổ ngày 22/12 khoảng 7–8 giờ và
+  ngày 24/12 khoảng 2–3 giờ.
 
 ## 2. Công việc đã thực hiện
 
@@ -199,6 +201,45 @@ bằng các script cũ trên cấu hình hiện tại.
 **Minh chứng:**
 [Kiểm tra cấu hình AWS](../evidence/week-3/77-Week3-Configuration-Verification.png).
 
+### 3.8. Ngân sách và cleanup môi trường
+
+Ngày 24/12/2026, giao diện Learner Lab hiển thị Used $0 of $50.
+Đây là checkpoint ngân sách, chưa phải chi phí cuối cùng đã đối soát.
+
+Sau khi xác nhận phạm vi xóa, sinh viên đã cleanup:
+
+- Hai HTTP API và bốn Lambda.
+- Hai bảng DynamoDB và SQS DLQ.
+- Scheduler group của dự án sau khi xóa các schedule thử.
+- Cognito domain và user pool.
+- Hai CloudWatch alarm và năm Lambda log group.
+
+Kiểm tra độc lập sau cleanup đạt 9 PASS, 0 FAIL:
+không còn các tài nguyên đã kiểm tra; Cognito domain không còn
+liên kết với user pool.
+
+Phạm vi xác minh là tài nguyên dự án đã liệt kê tại us-east-1,
+không phải toàn bộ account ở mọi region.
+
+Tuần 4 cần dựng lại môi trường AWS và cập nhật các định danh cấu hình.
+Script verification vẫn được giữ để đối chiếu sau khi dựng lại;
+các giá trị mặc định hiện tham chiếu môi trường tuần 3 đã xóa.
+
+**Minh chứng:**
+[Xóa Job thử còn lại](../evidence/week-3/78-Remaining-Test-Job-Deleted.png),
+[Scheduler group trống](../evidence/week-3/79-Project-Scheduler-Group-Empty.png),
+[Ngân sách Lab](../evidence/week-3/80-Learner-Lab-Budget-Checkpoint.png),
+[Cleanup API/Lambda/alarm](../evidence/week-3/81-APIs-Lambdas-Alarms-Cleanup.png),
+[Cleanup dữ liệu và logs](../evidence/week-3/82-Data-Scheduler-Logs-Cleanup.png),
+[Cleanup Cognito](../evidence/week-3/83-Cognito-Cleanup.png),
+[Xác minh sau cleanup](../evidence/week-3/84-Post-Cleanup-Verification.png).
+
+Sau khi xác minh cleanup, sinh viên đã End Lab.
+Giao diện hiển thị đèn AWS đỏ và thời gian 00:00.
+
+**Minh chứng kết thúc phiên:**
+[End Lab](../evidence/week-3/85-Learner-Lab-Ended.png).
+
 ## 4. Kiểm tra mã nguồn đã ghi nhận
 
 | Kiểm tra | Kết quả |
@@ -229,16 +270,24 @@ không phải một lần chạy mới khi soạn báo cáo.
 - Đã bổ sung script verification chỉ đọc; các script deploy/cleanup
   foundation cũ chưa được cập nhật cho toàn bộ cấu hình tuần 3.
   Các khoảng trống kiểm thử vẫn cần rà soát.
-- Chưa ghi nhận chi phí cuối phiên và chưa xác minh cleanup toàn bộ.
-  End Lab không đồng nghĩa xóa tất cả tài nguyên AWS.
+- Cleanup đã được xác minh trong phạm vi tài nguyên dự án tại us-east-1.
+  Checkpoint Lab hiển thị Used $0 of $50; chi phí cuối cùng chưa được đối soát.
 
 ## 6. Thời gian và worklog
 
-Ngày 22/12/2026: khoảng 5–6 giờ, do sinh viên ước tính cho toàn phiên.
-Chưa có số đo riêng cho từng nhóm việc.
+Tổng thời gian sinh viên ước tính hồi cứu: khoảng 10 giờ.
 
-Yêu cầu tối thiểu là 8 giờ/tuần. Các phiên tiếp theo sẽ được bổ sung
-theo thời gian thực hiện; báo cáo chưa xác nhận đã đủ thời lượng tuần.
+| Ngày | Phân bổ thời gian ước tính |
+|---|---|
+| 22/12/2026 | Khoảng 7–8 giờ |
+| 24/12/2026 | Khoảng 2–3 giờ |
+
+Sinh viên đã cập nhật ước tính ngày 22/12 từ 5–6 giờ thành 7–8 giờ.
+Thời lượng ngày 24/12 được phân bổ từ tổng ước tính khoảng 10 giờ.
+Các khoảng theo ngày không phải số đo độc lập; chưa có nhật ký
+bấm giờ cho từng công việc.
+
+Yêu cầu tối thiểu: 8 giờ/tuần.
 
 Chi tiết: [Worklog tuần 3](../worklogs/week3-worklog.md).
 
@@ -263,10 +312,14 @@ Sinh viên thực hiện chỉnh sửa mã nguồn, chạy kiểm tra, thao tác
 thu thập minh chứng và commit/push.
 Các kết quả chưa xác minh được ghi rõ trong báo cáo.
 
-## 9. Kế hoạch tiếp theo
+## 9. Kế hoạch tuần 4
 
-- Hoàn thiện và đồng bộ tài liệu tuần 3.
-- Rà scripts triển khai theo cấu hình hiện tại.
-- Rà các khoảng trống kiểm thử và tài nguyên AWS còn lại.
-- Ghi nhận chi phí và cleanup theo phạm vi được xác nhận.
-- Bổ sung worklog của các phiên tiếp theo trước khi chốt báo cáo.
+- Dựng lại môi trường AWS và cập nhật API/Cognito IDs trong cấu hình.
+- Đối chiếu cấu hình bằng verify-week3.ps1 sau khi cập nhật tham số.
+- Rà và bổ sung kiểm thử regression trong phạm vi chức năng đã chốt.
+- Cập nhật hoặc bổ sung automation triển khai/cleanup theo phương án được duyệt.
+- Hoàn thiện triển khai frontend, demo và báo cáo cuối theo yêu cầu bài.
+- Tiếp tục theo dõi ngân sách, đối soát chi phí và cleanup sau kiểm thử.
+
+Các giới hạn tại mục 5 được giữ rõ; không coi kết thúc mốc tuần 3
+là đã xử lý toàn bộ technical debt hoặc hoàn thành sản phẩm cuối.
