@@ -336,7 +336,11 @@ function Invoke-PlatformAwsJson {
 
         if (-not $nativeSucceeded -or $nativeExitCode -ne 0) {
             $details = Get-Content -LiteralPath $stderrPath -Raw -ErrorAction Stop
-            throw "AWS CLI failed: $($CommandArgs[0]) $($CommandArgs[1]). $details"
+
+            throw (New-PlatformAwsFailure `
+                -Service $CommandArgs[0] `
+                -Operation $CommandArgs[1] `
+                -Details $details)
         }
 
         $text = $raw -join [Environment]::NewLine
@@ -514,4 +518,27 @@ function Assert-PlatformStringSet {
             throw "Configuration differs: $Label"
         }
     }
+}
+
+function New-PlatformAwsFailure {
+    param(
+        [string]$Service,
+        [string]$Operation,
+        [string]$Details
+    )
+
+    $failure = [System.InvalidOperationException]::new(
+        "AWS CLI failed: $Service $Operation. $Details"
+    )
+
+    $codeMatch = [regex]::Match(
+        $Details,
+        'An error occurred \((?<Code>[A-Za-z0-9]+)\) when calling'
+    )
+
+    if ($codeMatch.Success) {
+        $failure.Data["AwsErrorCode"] = $codeMatch.Groups["Code"].Value
+    }
+
+    return $failure
 }

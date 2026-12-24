@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("Data", "Compute", "Auth")]
+    [ValidateSet("Data", "Compute", "Auth", "Api")]
     [string]$Phase = "Data",
 
     [string]$ConfigPath = (
@@ -25,6 +25,37 @@ $tagList = @(
         }
     }
 )
+
+if ($Phase -ceq "Api") {
+    . (Join-Path $PSScriptRoot "platform.api.ps1")
+
+    if (-not $Execute) {
+        Write-Host "PLAN ONLY - HTTP APIs"
+        Write-Host "Account: $($config.expectedAccountId)"
+        Write-Host "Region: $($config.region)"
+        Write-Host "Prerequisites: Data, ComputeBootstrap, Auth"
+
+        foreach ($apiKind in @("Demo", "Management")) {
+            $apiDefinition = Get-PlatformApiDefinition `
+                -Config $config -Kind $apiKind
+
+            Write-Host "$($apiDefinition.Kind): $($apiDefinition.Name)"
+            $apiDefinition.Routes | Format-Table RouteKey, Source -AutoSize
+        }
+
+        Write-Host "Management authorization: JWT + openid"
+        Write-Host "Activation/recovery: disabled"
+        Write-Host "PLAN ONLY. No AWS command was executed."
+        return
+    }
+
+    . (Join-Path $PSScriptRoot "platform.compute.ps1")
+    . (Join-Path $PSScriptRoot "platform.auth.ps1")
+    . (Join-Path $PSScriptRoot "platform.api-deploy.ps1")
+
+    Invoke-PlatformApiDeployment -Config $config
+    return
+}
 
 if ($Phase -ceq "Auth") {
     if (-not $Execute) {
