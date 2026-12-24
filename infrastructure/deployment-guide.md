@@ -1,6 +1,51 @@
 
 # AWS Deployment Guide
 
+## Trạng thái automation tuần 4
+
+Bộ scripts mới đang được hoàn thiện:
+
+- Config: `infrastructure/platform.config.json`.
+- Entry point: `infrastructure/scripts/deploy-platform.ps1`.
+- Hàm dùng chung: `platform.common.ps1`.
+- Compute: `platform.compute.ps1`.
+- Cognito: `platform.auth.ps1`.
+
+Các pha hiện có:
+
+| Pha | Phạm vi | Trạng thái xác minh |
+|---|---|---|
+| Data | DynamoDB, GSI recovery, SQS, Scheduler group | Cú pháp và plan local đạt; chưa chạy AWS |
+| Compute | Năm Lambda ở trạng thái bootstrap | Cú pháp, plan, ZIP và tests giả lập đạt; chưa chạy AWS |
+| Auth | Cognito pool, public client và classic Hosted UI domain | Cú pháp, plan và tests giả lập đạt; chưa chạy AWS |
+
+Compute giữ activation/recovery tắt. Demo API URL sẽ được nối ở pha API.
+
+Các kiểm tra local đã ghi nhận:
+
+- JSON UTF-8, config, giới hạn region và đường dẫn state.
+- ZIP có `index.mjs` ở root và tính được digest gói.
+- Bảy kiểm tra Compute với AWS wrapper giả lập.
+- Bảy kiểm tra Auth với AWS wrapper giả lập.
+- Plan mode không tạo deployment state.
+
+Lệnh xem kế hoạch, không gọi AWS:
+
+```powershell
+& ./infrastructure/scripts/deploy-platform.ps1 -Phase Data
+& ./infrastructure/scripts/deploy-platform.ps1 -Phase Compute
+& ./infrastructure/scripts/deploy-platform.ps1 -Phase Auth
+```
+
+Chưa chạy pha nào với `-Execute`. API, monitoring, verification và cleanup
+toàn hệ thống vẫn đang được hoàn thiện.
+
+State và JSON sinh ra nằm trong `.local/platform/`, được Git ignore.
+Config không chứa credentials hoặc mật khẩu.
+
+Các mục hướng dẫn thủ công bên dưới mô tả foundation cũ, chưa bao phủ
+toàn bộ cấu hình tuần 4.
+
 ## 1. Mục đích
 
 Tài liệu hướng dẫn triển khai, cấu hình và kiểm thử các thành phần AWS của dự án AWS Task Scheduling Platform trên môi trường AWS Academy Learner Lab.

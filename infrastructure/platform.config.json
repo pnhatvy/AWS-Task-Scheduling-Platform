@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "expectedAccountId": "411466268282",
+  "region": "us-east-1",
+  "project": "AWS-Task-Scheduling-Platform",
+  "owner": "24110392",
+  "environment": "Development",
+  "week": "4",
+  "labRoleName": "LabRole",
+  "frontendOrigin": "http://localhost:5174",
+  "logRetentionDays": 30,
+  "resources": {
+    "jobsTable": "TaskSchedulingJobs",
+    "executionsTable": "TaskSchedulingExecutions",
+    "recoveryIndex": "JobStatusUpdatedAtIndex",
+    "queueName": "task-scheduling-dlq",
+    "scheduleGroup": "task-scheduling-group",
+    "recoverySchedule": "task-scheduling-activation-recovery",
+    "demoApiName": "task-scheduling-http-api",
+    "managementApiName": "task-scheduling-management-api",
+    "userPoolName": "task-scheduling-users",
+    "userPoolClientName": "task-scheduling-frontend",
+    "cognitoDomainPrefix": "task-scheduling-24110392",
+    "workerErrorAlarm": "task-scheduling-worker-errors",
+    "dlqVisibleAlarm": "task-scheduling-dlq-visible"
+  },
+  "functions": [
+    {
+      "source": "demo-api",
+      "name": "task-scheduling-demo-api",
+      "memoryMB": 128,
+      "timeoutSeconds": 15
+    },
+    {
+      "source": "worker",
+      "name": "task-scheduling-worker",
+      "memoryMB": 256,
+      "timeoutSeconds": 60
+    },
+    {
+      "source": "job-api",
+      "name": "task-scheduling-job-api",
+      "memoryMB": 256,
+      "timeoutSeconds": 30
+    },
+    {
+      "source": "execution-api",
+      "name": "task-scheduling-execution-api",
+      "memoryMB": 128,
+      "timeoutSeconds": 15
+    },
+    {
+      "source": "activation-recovery",
+      "name": "task-scheduling-activation-recovery",
+      "memoryMB": 256,
+      "timeoutSeconds": 60
+    }
+  ],
+  "recovery": {
+    "enabled": false,
+    "scheduleExpression": "rate(1 minute)",
+    "staleAfterMs": 300000,
+    "leaseMs": 120000,
+    "minimumRemainingMs": 10000,
+    "runBudgetMs": 50000,
+    "maxJobs": 10,
+    "maxEvaluatedItems": 100,
+    "pageSize": 10,
+    "maxPages": 20
+  }
+}
