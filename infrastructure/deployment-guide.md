@@ -3,31 +3,54 @@
 
 ## Trạng thái automation tuần 4
 
-Bộ scripts mới đang được hoàn thiện:
+Bộ scripts triển khai theo pha:
 
 - Config: `infrastructure/platform.config.json`.
 - Entry point: `infrastructure/scripts/deploy-platform.ps1`.
 - Hàm dùng chung: `platform.common.ps1`.
 - Compute: `platform.compute.ps1`.
 - Cognito: `platform.auth.ps1`.
-
-Các pha hiện có:
+- HTTP APIs: `platform.api.ps1`, `platform.api-deploy.ps1`.
+- Monitoring: `platform.monitoring.ps1`, `platform.monitoring-deploy.ps1`.
 
 | Pha | Phạm vi | Trạng thái xác minh |
 |---|---|---|
 | Data | DynamoDB, GSI recovery, SQS, Scheduler group | Cú pháp và plan local đạt; chưa chạy AWS |
 | Compute | Năm Lambda ở trạng thái bootstrap | Cú pháp, plan, ZIP và tests giả lập đạt; chưa chạy AWS |
 | Auth | Cognito pool, public client và classic Hosted UI domain | Cú pháp, plan và tests giả lập đạt; chưa chạy AWS |
+| Api | Demo API, Management API, JWT authorizer, routes, Lambda permissions và Demo API URL | Cú pháp, plan, request/response validators và permission tests local đạt; chưa chạy AWS |
+| Monitoring | Năm log groups, hai alarms và recovery schedule DISABLED | Cú pháp, plan, builders, response validators và executor tests giả lập đạt; chưa chạy AWS |
 
-Compute giữ activation/recovery tắt. Demo API URL sẽ được nối ở pha API.
+Thứ tự triển khai dự kiến: Data → Compute → Auth → Api → Monitoring.
+Chưa chạy pha nào với `-Execute`.
 
-Các kiểm tra local đã ghi nhận:
+Compute bootstrap giữ activation/recovery tắt. Pha Api nối Demo API URL
+vào các Lambda liên quan. Pha Monitoring không bật hai chức năng này.
 
-- JSON UTF-8, config, giới hạn region và đường dẫn state.
-- ZIP có `index.mjs` ở root và tính được digest gói.
-- Bảy kiểm tra Compute với AWS wrapper giả lập.
-- Bảy kiểm tra Auth với AWS wrapper giả lập.
-- Plan mode không tạo deployment state.
+Monitoring gồm:
+
+- Năm log groups tương ứng năm Lambda, retention 30 ngày.
+- Worker Errors: Sum, chu kỳ 300 giây, ngưỡng >= 1.
+- DLQ visible messages: Maximum, chu kỳ 300 giây, ngưỡng >= 1.
+- Hai alarms không có actions; missing data được xử lý là notBreaching.
+- Recovery schedule dùng lịch từ config, khởi tạo DISABLED.
+- Scheduler gửi payload đúng hợp đồng recovery handler, dùng LabRole
+  và DLQ của dự án.
+- Delivery retry của recovery schedule: tối đa hai retries,
+  maximum event age 300 giây.
+
+Executor monitoring đã được kiểm thử bằng AWS mock:
+
+- Tạo mới năm log groups, hai alarms và một recovery schedule.
+- Chạy lại không tạo trùng hoặc ghi đè cấu hình đã khớp.
+- Dừng trước khi thay đổi nếu thiếu state, sai ownership tags,
+  schedule đang ENABLED hoặc alarm trỏ sai Lambda.
+- Giữ AccessDenied là lỗi, không coi là tài nguyên chưa tồn tại.
+- Từ chối triển khai khi thiếu pha Api.
+
+Các tests giả lập không chứng minh quyền IAM, hành vi AWS thực tế,
+alarm transitions hoặc recovery execution. Những phần này còn chờ
+kiểm thử trên môi trường được dựng lại.
 
 Lệnh xem kế hoạch, không gọi AWS:
 
@@ -35,13 +58,15 @@ Lệnh xem kế hoạch, không gọi AWS:
 & ./infrastructure/scripts/deploy-platform.ps1 -Phase Data
 & ./infrastructure/scripts/deploy-platform.ps1 -Phase Compute
 & ./infrastructure/scripts/deploy-platform.ps1 -Phase Auth
+& ./infrastructure/scripts/deploy-platform.ps1 -Phase Api
+& ./infrastructure/scripts/deploy-platform.ps1 -Phase Monitoring
 ```
-
-Chưa chạy pha nào với `-Execute`. API, monitoring, verification và cleanup
-toàn hệ thống vẫn đang được hoàn thiện.
 
 State và JSON sinh ra nằm trong `.local/platform/`, được Git ignore.
 Config không chứa credentials hoặc mật khẩu.
+
+Verification và cleanup toàn hệ thống tuần 4 vẫn đang được hoàn thiện.
+Chưa dùng các scripts mới để triển khai AWS.
 
 Các mục hướng dẫn thủ công bên dưới mô tả foundation cũ, chưa bao phủ
 toàn bộ cấu hình tuần 4.

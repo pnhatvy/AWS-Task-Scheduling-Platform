@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("Data", "Compute", "Auth", "Api")]
+    [ValidateSet("Data", "Compute", "Auth", "Api", "Monitoring")]
     [string]$Phase = "Data",
 
     [string]$ConfigPath = (
@@ -25,6 +25,47 @@ $tagList = @(
         }
     }
 )
+
+if ($Phase -ceq "Monitoring") {
+    . (Join-Path $PSScriptRoot "platform.monitoring.ps1")
+
+    if (-not $Execute) {
+        Write-Host "PLAN ONLY - Monitoring"
+        Write-Host "Account: $($config.expectedAccountId)"
+        Write-Host "Region: $($config.region)"
+        Write-Host "Prerequisites: Data, ComputeBootstrap, Auth, Api"
+
+        Get-PlatformLogGroupDefinitions -Config $config |
+            Select-Object Name, RetentionDays |
+            Format-Table -AutoSize
+
+        foreach ($alarmKind in @("WorkerErrors", "DlqVisible")) {
+            $alarmRequest = New-PlatformAlarmRequest `
+                -Config $config -Kind $alarmKind
+
+            [PSCustomObject]@{
+                Alarm = $alarmRequest.AlarmName
+                Metric = $alarmRequest.MetricName
+                PeriodSeconds = $alarmRequest.Period
+                Threshold = $alarmRequest.Threshold
+                ActionsEnabled = $alarmRequest.ActionsEnabled
+            } | Format-List
+        }
+
+        Write-Host "Recovery schedule: $($config.resources.recoverySchedule)"
+        Write-Host "Recovery cadence: $($config.recovery.scheduleExpression)"
+        Write-Host "Recovery schedule state: DISABLED"
+        Write-Host "Activation/recovery Lambda flags: disabled"
+        Write-Host "PLAN ONLY. No AWS command was executed."
+        return
+    }
+
+    . (Join-Path $PSScriptRoot "platform.compute.ps1")
+    . (Join-Path $PSScriptRoot "platform.monitoring-deploy.ps1")
+
+    Invoke-PlatformMonitoringDeployment -Config $config
+    return
+}
 
 if ($Phase -ceq "Api") {
     . (Join-Path $PSScriptRoot "platform.api.ps1")
