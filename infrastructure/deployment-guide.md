@@ -165,8 +165,30 @@ Tests đã kiểm tra lỗi journal, AccessDenied, mất phản hồi, thay đ�
 ownership, mất pause, timer không tiến và nguồn gọi liên tục xuất hiện lại.
 AWS, journal writes và thời gian chờ đều được giả lập.
 
-Chưa triển khai phần xóa Lambda, alarms, Cognito, SQS, DynamoDB,
-Scheduler group, log groups và kiểm chứng cuối sau cleanup.
+Module bổ sung: `infrastructure/scripts/platform.cleanup-resources.ps1`.
+
+Compute cleanup đã qua kiểm thử mock:
+
+- Yêu cầu drain hoàn tất và nguồn gọi không xuất hiện lại.
+- Xóa Lambda trước alarms, ghi journal trước từng lệnh.
+- Xác nhận bằng readback; xử lý chạy lại và phản hồi không chắc chắn.
+- Giữ nguyên tài nguyên dữ liệu, Auth, Scheduler group và logs.
+
+Auth cleanup đã qua kiểm thử mock:
+
+- Xóa domain và xác nhận đã mất trước khi xóa user pool.
+- Kiểm tra lại parent ownership và deletion protection.
+- Dừng nếu pool còn liên kết domain chưa cập nhật xong.
+- Domain đang DELETING được theo dõi mà không gửi lại lệnh xóa.
+- Xử lý AccessDenied, journal failure, mất phản hồi và polling có giới hạn.
+- Giữ nguyên tài nguyên dữ liệu, Scheduler group và logs.
+
+Các kết quả này dùng AWS, journal và waits giả lập.
+Readback xác nhận trạng thái qua API, không đo quá trình dọn dữ liệu
+nội bộ của AWS.
+
+Chưa triển khai phần xóa SQS, DynamoDB, Scheduler group, log groups
+và kiểm chứng cuối sau cleanup.
 
 Entry point cleanup vẫn chỉ hỗ trợ plan và inspection chỉ đọc;
 chưa có chế độ thực thi xóa. Chưa chạy executor trên AWS thật.
