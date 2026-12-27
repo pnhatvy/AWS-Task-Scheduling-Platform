@@ -144,8 +144,32 @@ Phạm vi inspect là tài nguyên được ghi trong state và schedules trong
 group đã xác minh. Đây không phải kiểm kê toàn bộ AWS account.
 LabRole và các tài nguyên IAM khác nằm ngoài phạm vi cleanup.
 
-Chưa chạy `-Inspect` trên AWS thật. Executor xóa chưa được triển khai;
-script hiện không có chế độ thực thi xóa.
+Chưa chạy `-Inspect` trên AWS thật.
+
+### Cleanup executor — tiến độ local
+
+Module: `infrastructure/scripts/platform.cleanup-execute.ps1`.
+
+Ba nhóm chức năng đã được kiểm thử bằng mock:
+
+- Quiesce: kiểm tra lại phạm vi, lưu concurrency cũ trong journal trước
+  khi đặt reserved concurrency về 0, rồi đọc lại để xác nhận.
+- Producer removal: gỡ HTTP APIs và schedules trong phạm vi đã xác minh;
+  ghi intent trước lệnh xóa, xác nhận bằng readback và hỗ trợ chạy lại
+  sau phản hồi không chắc chắn.
+- Drain: dùng Stopwatch chờ timeout Lambda lớn nhất đã ghi cộng 10 giây;
+  kiểm tra pause và quét lại nguồn gọi trong số lượt giới hạn.
+  Schedule phát sinh muộn được kiểm tra trước khi gỡ.
+
+Tests đã kiểm tra lỗi journal, AccessDenied, mất phản hồi, thay đổi
+ownership, mất pause, timer không tiến và nguồn gọi liên tục xuất hiện lại.
+AWS, journal writes và thời gian chờ đều được giả lập.
+
+Chưa triển khai phần xóa Lambda, alarms, Cognito, SQS, DynamoDB,
+Scheduler group, log groups và kiểm chứng cuối sau cleanup.
+
+Entry point cleanup vẫn chỉ hỗ trợ plan và inspection chỉ đọc;
+chưa có chế độ thực thi xóa. Chưa chạy executor trên AWS thật.
 Chưa dùng các scripts mới để triển khai AWS.
 
 Các mục hướng dẫn thủ công bên dưới mô tả foundation cũ, chưa bao phủ
