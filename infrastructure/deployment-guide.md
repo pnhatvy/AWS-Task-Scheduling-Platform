@@ -65,7 +65,47 @@ Lệnh xem kế hoạch, không gọi AWS:
 State và JSON sinh ra nằm trong `.local/platform/`, được Git ignore.
 Config không chứa credentials hoặc mật khẩu.
 
-Verification và cleanup toàn hệ thống tuần 4 vẫn đang được hoàn thiện.
+### Bootstrap verification
+
+Entry point: `infrastructure/scripts/verify-platform.ps1`.
+Validators và runner: `infrastructure/scripts/platform.verify.ps1`.
+
+Verifier kiểm tra cấu hình bootstrap sau các pha Data, ComputeBootstrap,
+Auth, Api và Monitoring. Activation/recovery phải còn tắt.
+
+Mặc định chỉ xem kế hoạch, không gọi AWS:
+
+```powershell
+& ./infrastructure/scripts/verify-platform.ps1
+```
+
+Khi môi trường đã triển khai và credentials hợp lệ, đọc cấu hình AWS bằng:
+
+```powershell
+& ./infrastructure/scripts/verify-platform.ps1 -Execute
+```
+
+`-Execute` của verifier chỉ đọc AWS, không ghi deployment state,
+không sửa tài nguyên và không invoke Lambda.
+
+Đã kiểm thử local:
+
+- Data validators: schema DynamoDB, recovery GSI, DLQ và Scheduler group.
+- Lambda validators: package digest đối chiếu state, runtime, role,
+  memory, timeout, readiness và managed environment.
+- Cognito validators: pool, public client và classic Hosted UI domain.
+- Runner mock: cấu hình hợp lệ trả 20 PASS, 0 FAIL.
+- Runner phát hiện sai GSI projection, JWT audience, route authorization,
+  client có secret, thiếu invoke permission và recovery schedule đã bật.
+- AccessDenied được báo lỗi; các kiểm tra độc lập còn lại tiếp tục chạy.
+- Thiếu deployment phase hoặc sai account bị từ chối.
+- Các kịch bản runner không gọi lệnh AWS ghi hoặc ghi generated files/state.
+
+Các kết quả trên dùng fixtures và AWS mock. Chưa chạy verifier với
+`-Execute` trên AWS. Kiểm tra cấu hình không thay thế kiểm thử đăng nhập,
+HTTP end-to-end, recovery thực tế hoặc alarm transitions.
+
+Cleanup scripts toàn hệ thống tuần 4 vẫn đang được hoàn thiện.
 Chưa dùng các scripts mới để triển khai AWS.
 
 Các mục hướng dẫn thủ công bên dưới mô tả foundation cũ, chưa bao phủ
