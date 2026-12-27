@@ -105,7 +105,47 @@ Các kết quả trên dùng fixtures và AWS mock. Chưa chạy verifier với
 `-Execute` trên AWS. Kiểm tra cấu hình không thay thế kiểm thử đăng nhập,
 HTTP end-to-end, recovery thực tế hoặc alarm transitions.
 
-Cleanup scripts toàn hệ thống tuần 4 vẫn đang được hoàn thiện.
+### Cleanup preview và inspection
+
+Entry point: `infrastructure/scripts/cleanup-platform.ps1`.
+
+- `platform.cleanup.ps1`: dựng manifest từ config và deployment state,
+  hỗ trợ deployment chưa hoàn tất.
+- `platform.cleanup-inspect.ps1`: đọc định danh, ownership tags,
+  trạng thái và deletion protection trên AWS.
+
+Xem phạm vi ghi trong state local, không gọi AWS:
+
+```powershell
+& ./infrastructure/scripts/cleanup-platform.ps1
+```
+
+Khi Lab hoạt động và credentials hợp lệ, inspect AWS chỉ đọc:
+
+```powershell
+& ./infrastructure/scripts/cleanup-platform.ps1 -Inspect
+```
+
+Đã kiểm thử local bằng AWS mock:
+
+- Manifest từ chối sai account/region, ARN, ID và resource key không hỗ trợ.
+- Scheduler inspection đối chiếu ownership của group và từng schedule;
+  phát hiện child không nhận diện được hoặc danh sách chưa đầy đủ.
+- Core inspection kiểm tra DynamoDB, SQS và metadata Lambda;
+  không đọc environment values của Lambda.
+- Service inspection kiểm tra HTTP API, Cognito, alarms và log groups.
+- ResourceNotFound được phân biệt với AccessDenied và lỗi CLI khác.
+- Deletion protection chỉ được báo cáo, không tự tắt.
+- Runner kiểm tra coverage của toàn bộ manifest và tổng hợp schedules
+  động trong group đã xác minh.
+- Các kịch bản mock không thay đổi tài nguyên hoặc ghi state.
+
+Phạm vi inspect là tài nguyên được ghi trong state và schedules trong
+group đã xác minh. Đây không phải kiểm kê toàn bộ AWS account.
+LabRole và các tài nguyên IAM khác nằm ngoài phạm vi cleanup.
+
+Chưa chạy `-Inspect` trên AWS thật. Executor xóa chưa được triển khai;
+script hiện không có chế độ thực thi xóa.
 Chưa dùng các scripts mới để triển khai AWS.
 
 Các mục hướng dẫn thủ công bên dưới mô tả foundation cũ, chưa bao phủ
