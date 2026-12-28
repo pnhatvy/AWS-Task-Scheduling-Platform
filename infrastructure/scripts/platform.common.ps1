@@ -533,7 +533,7 @@ function New-PlatformAwsFailure {
 
     $codeMatch = [regex]::Match(
         $Details,
-        'An error occurred \((?<Code>[A-Za-z0-9]+)\) when calling'
+        'An error occurred \((?<Code>[A-Za-z0-9_.-]+)\) when calling'
     )
 
     if ($codeMatch.Success) {

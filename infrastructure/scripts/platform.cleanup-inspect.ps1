@@ -143,6 +143,10 @@ function Get-PlatformCleanupScheduleInspection {
         "--page-size", "100"
     )
 
+    if ($null -eq $response -or $null -eq $response.PSObject.Properties["Schedules"]) {
+        throw "Missing schedule listing response."
+    }
+
     if ($response.NextToken) {
         throw "Incomplete schedule listing; cleanup inspection cannot continue."
     }
@@ -260,7 +264,8 @@ function Invoke-PlatformCleanupOptionalRead {
     param(
         [object]$Config,
         [string[]]$CommandArgs,
-        [string[]]$MissingCodes = @()
+        [string[]]$MissingCodes = @(),
+        [switch]$RequireResponse
     )
 
     $operation = "$($CommandArgs[0]) $($CommandArgs[1])"
@@ -287,8 +292,12 @@ function Invoke-PlatformCleanupOptionalRead {
     }
 
     try {
-        return Invoke-PlatformAwsJson -Config $Config `
+        $response = Invoke-PlatformAwsJson -Config $Config `
             -CommandArgs $CommandArgs
+        if ($RequireResponse -and $null -eq $response) {
+            throw "Missing cleanup inspection response: $operation"
+        }
+        return $response
     }
     catch {
         $code = $_.Exception.Data["AwsErrorCode"]
@@ -402,30 +411,34 @@ function Get-PlatformCleanupCoreInspection {
                 if ($matches.Count -gt 1) {
                     throw "Ambiguous queue listing during cleanup inspection."
                 }
-
                 if ($matches.Count -eq 1) {
                     $attributes = Invoke-PlatformCleanupOptionalRead `
                         -Config $Config -CommandArgs @(
                             "sqs", "get-queue-attributes",
                             "--queue-url", $item.Identifier,
                             "--attribute-names", "QueueArn"
+                        ) -RequireResponse -MissingCodes @(
+                            "AWS.SimpleQueueService.NonExistentQueue",
+                            "QueueDoesNotExist"
                         )
 
-                    $actualArn = [string]$attributes.Attributes.QueueArn
+                    if ($null -ne $attributes) {
+                        $actualArn = [string]$attributes.Attributes.QueueArn
 
-                    $value = [PSCustomObject]@{
-                        Name = $actualArn.Split(":")[-1]
-                        Arn = $actualArn
-                        Status = "AVAILABLE"
+                        $value = [PSCustomObject]@{
+                            Name = $actualArn.Split(":")[-1]
+                            Arn = $actualArn
+                            Status = "AVAILABLE"
+                        }
+
+                        $tags = Invoke-PlatformCleanupOptionalRead `
+                            -Config $Config -CommandArgs @(
+                                "sqs", "list-queue-tags",
+                                "--queue-url", $item.Identifier
+                            )
+
+                        $tagMap = $tags.Tags
                     }
-
-                    $tags = Invoke-PlatformCleanupOptionalRead `
-                        -Config $Config -CommandArgs @(
-                            "sqs", "list-queue-tags",
-                            "--queue-url", $item.Identifier
-                        )
-
-                    $tagMap = $tags.Tags
                 }
             }
         }

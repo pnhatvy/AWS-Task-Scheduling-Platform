@@ -146,56 +146,44 @@ LabRole và các tài nguyên IAM khác nằm ngoài phạm vi cleanup.
 
 Chưa chạy `-Inspect` trên AWS thật.
 
-### Cleanup executor — tiến độ local
+### Cleanup executor and local readiness
 
-Module: `infrastructure/scripts/platform.cleanup-execute.ps1`.
+Task 3 includes the complete cleanup pipeline:
 
-Ba nhóm chức năng đã được kiểm thử bằng mock:
+- `platform.cleanup-execute.ps1`: quiesce, producer removal, full timeout drain.
+- `platform.cleanup-resources.ps1`: Lambda, alarms, Cognito domain and pool.
+- `platform.cleanup-finalize.ps1`: SQS, DynamoDB, empty Scheduler group, logs last,
+  and final verification of recorded resources and owned-group schedules.
+- `platform.cleanup-runner.ps1`: stage dispatch, deployment fingerprint and journal resume.
+- `cleanup-platform.ps1`: default plan, read-only `-Inspect`, or explicit `-Execute`.
 
-- Quiesce: kiểm tra lại phạm vi, lưu concurrency cũ trong journal trước
-  khi đặt reserved concurrency về 0, rồi đọc lại để xác nhận.
-- Producer removal: gỡ HTTP APIs và schedules trong phạm vi đã xác minh;
-  ghi intent trước lệnh xóa, xác nhận bằng readback và hỗ trợ chạy lại
-  sau phản hồi không chắc chắn.
-- Drain: dùng Stopwatch chờ timeout Lambda lớn nhất đã ghi cộng 10 giây;
-  kiểm tra pause và quét lại nguồn gọi trong số lượt giới hạn.
-  Schedule phát sinh muộn được kiểm tra trước khi gỡ.
+Every delete is journaled before the AWS request and confirmed by readback.
+AccessDenied, unexpected identity/protection, incomplete listings and empty read
+responses stop execution. Deletion polling is bounded; uncertainty remains explicit.
+Journaled DELETING groups are awaited without repeating a cascading group deletion.
+Original concurrency is preserved across pause failures and resumed runs.
 
-Tests đã kiểm tra lỗi journal, AccessDenied, mất phản hồi, thay đổi
-ownership, mất pause, timer không tiến và nguồn gọi liên tục xuất hiện lại.
-AWS, journal writes và thời gian chờ đều được giả lập.
+Execution requires `-Execute -Confirmation DELETE-411466268282`.
+After a failure, inspect the journal and resume using the printed `-RunId`.
+An unfinished journal blocks a new run. A local OS lock prevents parallel cleanup
+processes in this workspace; do not deploy or modify resources concurrently.
+No IAM operation is part of this cleanup. Logs are deleted only after other
+recorded resources have been removed. Preserve evidence and cost data first.
 
-Module bổ sung: `infrastructure/scripts/platform.cleanup-resources.ps1`.
+Run local validation without opening the Lab:
 
-Compute cleanup đã qua kiểm thử mock:
+```powershell
+& ./infrastructure/scripts/check-platform-local.ps1 -IncludeApplicationChecks
+```
 
-- Yêu cầu drain hoàn tất và nguồn gọi không xuất hiện lại.
-- Xóa Lambda trước alarms, ghi journal trước từng lệnh.
-- Xác nhận bằng readback; xử lý chạy lại và phản hồi không chắc chắn.
-- Giữ nguyên tài nguyên dữ liệu, Auth, Scheduler group và logs.
+See [Week 4 readiness and evidence checklist](week4-readiness.md) for verification
+results, manual deployment prerequisites, environment variables, cleanup/resume
+commands and planned evidence. AWS requests, journals and waits in cleanup tests
+are mocked. The pipeline has not been executed on live AWS at this checkpoint.
+Final verification is scoped to recorded resources, not the entire account.
 
-Auth cleanup đã qua kiểm thử mock:
-
-- Xóa domain và xác nhận đã mất trước khi xóa user pool.
-- Kiểm tra lại parent ownership và deletion protection.
-- Dừng nếu pool còn liên kết domain chưa cập nhật xong.
-- Domain đang DELETING được theo dõi mà không gửi lại lệnh xóa.
-- Xử lý AccessDenied, journal failure, mất phản hồi và polling có giới hạn.
-- Giữ nguyên tài nguyên dữ liệu, Scheduler group và logs.
-
-Các kết quả này dùng AWS, journal và waits giả lập.
-Readback xác nhận trạng thái qua API, không đo quá trình dọn dữ liệu
-nội bộ của AWS.
-
-Chưa triển khai phần xóa SQS, DynamoDB, Scheduler group, log groups
-và kiểm chứng cuối sau cleanup.
-
-Entry point cleanup vẫn chỉ hỗ trợ plan và inspection chỉ đọc;
-chưa có chế độ thực thi xóa. Chưa chạy executor trên AWS thật.
-Chưa dùng các scripts mới để triển khai AWS.
-
-Các mục hướng dẫn thủ công bên dưới mô tả foundation cũ, chưa bao phủ
-toàn bộ cấu hình tuần 4.
+The manual sections below describe historical foundation procedures. Use the
+Week 4 staged entry points for the current five-Lambda platform.
 
 ## 1. Mục đích
 

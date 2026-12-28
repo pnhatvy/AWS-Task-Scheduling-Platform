@@ -49,7 +49,8 @@ function Save-PlatformCleanupRun {
 function Invoke-PlatformCleanupQuiesce {
     param(
         [object]$Config,
-        [object]$State
+        [object]$State,
+        [string]$DeploymentFingerprint
     )
 
     $manifest = @(Get-PlatformCleanupManifest -Config $Config -State $State)
@@ -132,6 +133,7 @@ function Invoke-PlatformCleanupQuiesce {
         InspectionAt = $inspection.CheckedAt
         Scope = $inspection.Scope
         ManifestCount = $manifest.Count
+        DeploymentFingerprint = $DeploymentFingerprint
         DynamicScheduleCount = $inspection.DynamicScheduleCount
         Status = "PREPARED"
         QuiescedAt = $null
@@ -143,6 +145,7 @@ function Invoke-PlatformCleanupQuiesce {
     $currentRow = $null
 
     try {
+        Write-Host "Cleanup journal RunId: $($run.RunId)"
         # The original concurrency settings must be durable first.
         Save-PlatformCleanupRun -Run $run
         $run.Status = "QUIESCING"

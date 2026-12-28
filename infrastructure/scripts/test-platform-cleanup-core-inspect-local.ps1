@@ -11,6 +11,9 @@ $script:CleanupCoreMock = @{
     ForeignTags = $false
     WrongTableArn = $false
     TableFailure = ""
+    QueueAttributeFailure = ""
+    QueueEmptyResponse = $false
+    QueueTagReads = 0
     ForbiddenCalls = 0
     MetadataQueryChecked = $false
 }
@@ -121,6 +124,13 @@ function Invoke-PlatformAwsJson {
         }
 
         "sqs get-queue-attributes" {
+            if ($mock.QueueEmptyResponse) { return $null }
+            if ($mock.QueueAttributeFailure) {
+                throw (New-PlatformAwsFailure `
+                    -Service "sqs" -Operation "get-queue-attributes" `
+                    -Details $mock.QueueAttributeFailure)
+            }
+
             return [PSCustomObject]@{
                 Attributes = [PSCustomObject]@{
                     QueueArn = $state.resources.Queue.Arn
@@ -129,6 +139,7 @@ function Invoke-PlatformAwsJson {
         }
 
         "sqs list-queue-tags" {
+            $mock.QueueTagReads++
             return [PSCustomObject]@{ Tags = $tags }
         }
 
@@ -239,6 +250,7 @@ Assert-CoreInspectionRejected `
 $script:CleanupCoreMock.TableFailure = ""
 
 $failure = $null
+
 try {
     Invoke-PlatformCleanupOptionalRead -Config $config `
         -CommandArgs @("lambda", "delete-function") |
@@ -254,4 +266,65 @@ Assert-CleanupLocal -Condition (
     $script:CleanupCoreMock.ForbiddenCalls -eq 0
 ) -Label "Write operation rejected before reaching the AWS wrapper."
 
+foreach ($missingQueueCode in @(
+    "AWS.SimpleQueueService.NonExistentQueue"
+    "QueueDoesNotExist"
+)) {
+    $script:CleanupCoreMock.QueueAttributeFailure = (
+        "An error occurred ($missingQueueCode) " +
+        "when calling the GetQueueAttributes operation: missing"
+    )
+
+    $queueTagReadsBefore = $script:CleanupCoreMock.QueueTagReads
+    $reports = @(
+        Get-PlatformCleanupCoreInspection -Config $config -State $state
+    )
+
+    Assert-CleanupLocal -Condition (
+        $reports.Count -eq 3 -and
+        @(
+            $reports |
+                Where-Object {
+                    $_.Kind -ceq "Queue" -and
+                    $_.Exists -eq $false -and
+                    $_.Status -ceq "MISSING"
+                }
+        ).Count -eq 1 -and
+        @(
+            $reports |
+                Where-Object {
+                    $_.Kind -cne "Queue" -and $_.Exists -eq $false
+                }
+        ).Count -eq 0 -and
+        $script:CleanupCoreMock.QueueTagReads -eq $queueTagReadsBefore
+    ) -Label "Stale queue listing handled without reading missing queue tags: $missingQueueCode"
+}
+
+foreach ($queueFailureCode in @(
+    "AccessDenied"
+    "AccessDeniedException"
+)) {
+    $script:CleanupCoreMock.QueueAttributeFailure = (
+        "An error occurred ($queueFailureCode) " +
+        "when calling the GetQueueAttributes operation: denied"
+    )
+
+    Assert-CoreInspectionRejected `
+        -ExpectedMessage "*$queueFailureCode*" `
+        -Label "Queue permission failure is preserved: $queueFailureCode"
+}
+
+$script:CleanupCoreMock.QueueAttributeFailure = "Unexpected SQS CLI failure"
+
+Assert-CoreInspectionRejected `
+    -ExpectedMessage "*Unexpected SQS CLI failure*" `
+    -Label "Unknown queue failure is not classified as missing"
+
+$script:CleanupCoreMock.QueueAttributeFailure = ""
+
+$script:CleanupCoreMock.QueueEmptyResponse = $true
+Assert-CoreInspectionRejected `
+    -ExpectedMessage "*Missing cleanup inspection response*" `
+    -Label "Empty queue response is not classified as confirmed absence"
+$script:CleanupCoreMock.QueueEmptyResponse = $false
 Write-Host "Core cleanup inspection tests passed. AWS was mocked; no resources changed."

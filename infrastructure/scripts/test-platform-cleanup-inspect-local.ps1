@@ -46,6 +46,7 @@ $script:CleanupScheduleMock = @{
     Records = @{ $jobName = $jobSchedule }
     ForeignTags = $false
     Incomplete = $false
+    EmptyListing = ""
     GroupMissing = $false
     DeniedOperation = ""
     ForbiddenCalls = 0
@@ -117,6 +118,8 @@ function Invoke-PlatformAwsJson {
         }
 
         "scheduler list-schedules" {
+            if ($mock.EmptyListing -ceq 'Null') { return $null }
+            if ($mock.EmptyListing -ceq 'MissingField') { return [PSCustomObject]@{} }
             return [PSCustomObject]@{
                 NextToken = if ($mock.Incomplete) { "unfinished" } else { $null }
                 Schedules = @(
@@ -274,4 +277,11 @@ Assert-CleanupLocal -Condition (
     $script:CleanupScheduleMock.ForbiddenCalls -eq 0
 ) -Label "Recorded enabled recovery schedule is inspected without changing it."
 
+foreach ($emptyListingKind in @("Null", "MissingField")) {
+    $script:CleanupScheduleMock.EmptyListing = $emptyListingKind
+    Assert-ScheduleInspectionRejected `
+        -ExpectedMessage "*Missing schedule listing response*" `
+        -Label "Ambiguous schedule listing is not treated as an empty group: $emptyListingKind"
+}
+$script:CleanupScheduleMock.EmptyListing = ""
 Write-Host "Schedule cleanup inspection tests passed. AWS was mocked; no resources changed."
