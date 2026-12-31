@@ -54,6 +54,67 @@ Assert-PlatformStringSet `
 
 Write-Host "[PASS] Management route definitions match backend handlers."
 
+# Demo deployment must expose exactly the routes implemented by its handler.
+$demoHandlerPath = Join-Path (Get-PlatformRoot) `
+    "backend/functions/demo-api/index.mjs"
+
+$demoHandlerText = [System.IO.File]::ReadAllText(
+    $demoHandlerPath,
+    [System.Text.Encoding]::UTF8
+)
+
+$demoHandlerRoutes = @(
+    foreach ($routeMatch in [regex]::Matches(
+        $demoHandlerText,
+        'case "(GET|POST) (/[^"]+)":'
+    )) {
+        $routeMatch.Groups[1].Value + " " + $routeMatch.Groups[2].Value
+    }
+)
+
+if ($demoHandlerRoutes.Count -eq 0) {
+    throw "No Demo handler routes discovered. Check the contract test."
+}
+
+# Every endpoint accepted by validation must have a matching handler.
+$endpointValidatorPath = Join-Path (Get-PlatformRoot) `
+    "backend/shared/validators/endpoint.validator.mjs"
+
+$endpointValidatorText = [System.IO.File]::ReadAllText(
+    $endpointValidatorPath,
+    [System.Text.Encoding]::UTF8
+)
+
+$allowedEndpointRoutes = @(
+    foreach ($methodMatch in [regex]::Matches(
+        $endpointValidatorText,
+        '(?s)\b(GET|POST):\s*Object\.freeze\(\[(.*?)\]\)'
+    )) {
+        foreach ($pathMatch in [regex]::Matches(
+            $methodMatch.Groups[2].Value,
+            '"(/[^"]+)"'
+        )) {
+            $methodMatch.Groups[1].Value + " " + $pathMatch.Groups[1].Value
+        }
+    }
+)
+
+if ($allowedEndpointRoutes.Count -eq 0) {
+    throw "No allowed endpoints discovered. Check the contract test."
+}
+
+Assert-PlatformStringSet `
+    -Actual $demoHandlerRoutes `
+    -Expected $allowedEndpointRoutes `
+    -Label "Demo handlers versus endpoint allowlist"
+
+Assert-PlatformStringSet `
+    -Actual @($demo.Routes | ForEach-Object { $_.RouteKey }) `
+    -Expected $demoHandlerRoutes `
+    -Label "Demo deployed routes versus backend handlers"
+
+Write-Host "[PASS] Demo routes match handlers and endpoint allowlist."
+
 foreach ($route in $management.Routes) {
     $request = New-PlatformApiRouteRequest `
         -Config $config -Kind Management `
@@ -153,6 +214,32 @@ Assert-PlatformApiLocalThrows -Label "Recovery Lambda HTTP integration rejected"
 
 Write-Host "API request tests passed. These builders do not call AWS."
 
+$demoFunctionArn = "arn:aws:lambda:$($config.region):$($config.expectedAccountId):function:task-scheduling-demo-api"
+
+$demoPermissions = @(Get-PlatformApiPermissionRequests `
+    -Config $config -Kind Demo -ApiId "api123" `
+    -Source "demo-api" -FunctionArn $demoFunctionArn)
+
+foreach ($demoRoute in $demo.Routes) {
+    $demoMethod, $demoPath = $demoRoute.RouteKey -split " ", 2
+
+    $demoInvokeArn = (
+        "arn:aws:execute-api:{0}:{1}:api123/prod/{2}{3}" -f
+        $config.region,
+        $config.expectedAccountId,
+        $demoMethod,
+        $demoPath
+    )
+
+    if (@($demoPermissions | Where-Object {
+        $demoInvokeArn -clike $_.SourceArn
+    }).Count -eq 0) {
+        throw "Demo invoke permission does not cover route: $($demoRoute.RouteKey)"
+    }
+}
+
+Write-Host "[PASS] Demo invoke permission covers every deployed route."
+
 $functionArn = "arn:aws:lambda:$($config.region):$($config.expectedAccountId):function:task-scheduling-job-api"
 
 $permission = New-PlatformApiPermissionRequest `
@@ -194,6 +281,41 @@ function New-PlatformLocalApiPolicy {
     }
 }
 
+$demoPolicy = [PSCustomObject]@{
+    Version = "2012-10-17"
+    Statement = @(
+        foreach ($permissionItem in $demoPermissions) {
+            (New-PlatformLocalApiPolicy -Permission $permissionItem).Statement
+        }
+    )
+}
+Assert-PlatformApiInvokePolicy -Expected $demoPermissions -Policy $demoPolicy
+Write-Host "[PASS] Complete GET and exact POST Demo permissions accepted."
+
+$demoGetOnly = New-PlatformLocalApiPolicy -Permission $demoPermissions[0]
+Assert-PlatformApiLocalThrows -Label "Demo GET-only policy rejected by final verification" -Action {
+    Assert-PlatformApiInvokePolicy -Expected $demoPermissions -Policy $demoGetOnly
+}
+Assert-PlatformApiInvokePolicy -Expected $demoPermissions `
+    -Policy $demoGetOnly -AllowMissing
+Write-Host "[PASS] Existing GET-only policy accepted only for permission migration."
+
+$broadPost = $demoPolicy | ConvertTo-Json -Depth 12 | ConvertFrom-Json
+$broadPost.Statement[1].Condition.ArnLike.'AWS:SourceArn' = (
+    "arn:aws:execute-api:$($config.region):$($config.expectedAccountId):api123/*/POST/*"
+)
+Assert-PlatformApiLocalThrows -Label "Overbroad POST permission rejected" -Action {
+    Assert-PlatformApiInvokePolicy -Expected $demoPermissions -Policy $broadPost
+}
+
+$wrongApiPost = $demoPolicy | ConvertTo-Json -Depth 12 | ConvertFrom-Json
+$wrongApiPost.Statement[1].Condition.ArnLike.'AWS:SourceArn' = (
+    "arn:aws:execute-api:$($config.region):$($config.expectedAccountId):otherapi/*/POST/demo/reports"
+)
+Assert-PlatformApiLocalThrows -Label "Cross-API POST permission rejected" -Action {
+    Assert-PlatformApiInvokePolicy -Expected $demoPermissions -Policy $wrongApiPost
+}
+
 foreach ($sourceOperator in @("ArnLike", "StringLike")) {
     $validPolicy = New-PlatformLocalApiPolicy `
         -Permission $permission -SourceOperator $sourceOperator
@@ -225,6 +347,102 @@ $extraPolicy.Statement = @($extraPolicy.Statement) + (
 
 Assert-PlatformApiLocalThrows -Label "Additional permission statement rejected" -Action {
     Assert-PlatformApiInvokePolicy -Expected $permission -Policy $extraPolicy
+}
+
+$savedAwsFunction = ${function:Invoke-PlatformAwsJson}
+$savedJsonFunction = ${function:Write-PlatformJson}
+try {
+    $script:PermissionMigrationPolicy = $demoGetOnly
+    $script:PermissionMigrationAdds = 0
+    $script:PermissionMigrationRevision = 1
+    $script:PermissionMigrationMode = "Healthy"
+    $script:PermissionMigrationRequest = $null
+
+    function Write-PlatformJson {
+        param([string]$RelativePath, [object]$Value)
+        $script:PermissionMigrationRequest = $Value
+        return "mock-permission.json"
+    }
+
+    function Invoke-PlatformAwsJson {
+        param([object]$Config, [string[]]$CommandArgs)
+        if ($CommandArgs[0] -cne "lambda") { throw "Unexpected migration service." }
+        switch ($CommandArgs[1]) {
+            "list-tags" {
+                return [PSCustomObject]@{
+                    Tags = [PSCustomObject](Get-PlatformTagMap -Config $Config)
+                }
+            }
+            "get-policy" {
+                return [PSCustomObject]@{
+                    Policy = ConvertTo-Json -InputObject $script:PermissionMigrationPolicy -Depth 12
+                    RevisionId = [string]$script:PermissionMigrationRevision
+                }
+            }
+            "add-permission" {
+                $script:PermissionMigrationAdds++
+                $request = $script:PermissionMigrationRequest
+                if ($request.RevisionId -cne [string]$script:PermissionMigrationRevision) {
+                    throw "Policy revision was not preserved."
+                }
+                if ($script:PermissionMigrationMode -ceq "Denied") {
+                    throw "Simulated permission denial."
+                }
+                $statement = (New-PlatformLocalApiPolicy -Permission $request).Statement[0]
+                $script:PermissionMigrationPolicy.Statement = @(
+                    $script:PermissionMigrationPolicy.Statement
+                ) + @($statement)
+                $script:PermissionMigrationRevision++
+                if ($script:PermissionMigrationMode -ceq "LostResponse") {
+                    throw "Simulated lost permission response."
+                }
+                return [PSCustomObject]@{ Statement = "confirmed" }
+            }
+            default { throw "Unexpected migration operation." }
+        }
+    }
+
+    Ensure-PlatformApiInvokePermission -Config $config -Kind Demo `
+        -ApiId "api123" -Source "demo-api" -FunctionArn $demoFunctionArn
+    if ($script:PermissionMigrationAdds -ne 1) {
+        throw "Migration must add only the missing POST statement."
+    }
+    Assert-PlatformApiInvokePolicy -Expected $demoPermissions `
+        -Policy $script:PermissionMigrationPolicy
+    Write-Host "[PASS] Existing GET permission preserved; exact POST added and read back."
+
+    Ensure-PlatformApiInvokePermission -Config $config -Kind Demo `
+        -ApiId "api123" -Source "demo-api" -FunctionArn $demoFunctionArn
+    if ($script:PermissionMigrationAdds -ne 1) { throw "Repeated migration added permission." }
+    Write-Host "[PASS] Repeated permission migration performs no additional write."
+
+    $script:PermissionMigrationPolicy = New-PlatformLocalApiPolicy -Permission $demoPermissions[0]
+    $script:PermissionMigrationMode = "Denied"
+    Assert-PlatformApiLocalThrows -Label "Permission denial stops migration without claiming success" -Action {
+        Ensure-PlatformApiInvokePermission -Config $config -Kind Demo `
+            -ApiId "api123" -Source "demo-api" -FunctionArn $demoFunctionArn
+    }
+    if (@($script:PermissionMigrationPolicy.Statement).Count -ne 1) {
+        throw "Denied migration changed the policy."
+    }
+
+    $script:PermissionMigrationMode = "LostResponse"
+    Assert-PlatformApiLocalThrows -Label "Lost add-permission response remains a failure" -Action {
+        Ensure-PlatformApiInvokePermission -Config $config -Kind Demo `
+            -ApiId "api123" -Source "demo-api" -FunctionArn $demoFunctionArn
+    }
+    $addsBeforeRetry = $script:PermissionMigrationAdds
+    $script:PermissionMigrationMode = "Healthy"
+    Ensure-PlatformApiInvokePermission -Config $config -Kind Demo `
+        -ApiId "api123" -Source "demo-api" -FunctionArn $demoFunctionArn
+    if ($script:PermissionMigrationAdds -ne $addsBeforeRetry) {
+        throw "Retry repeated an already applied permission."
+    }
+    Write-Host "[PASS] Retry resolves an already applied permission using fresh readback."
+}
+finally {
+    Set-Item -Path Function:Invoke-PlatformAwsJson -Value $savedAwsFunction
+    Set-Item -Path Function:Write-PlatformJson -Value $savedJsonFunction
 }
 
 # Mock only policy reads for the following tests.

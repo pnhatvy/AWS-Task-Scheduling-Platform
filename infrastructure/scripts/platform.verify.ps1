@@ -456,7 +456,7 @@ function Assert-PlatformVerifiedHttpApi {
 
         $integrationIds[$source] = $matches[0].IntegrationId
 
-        $expectedPermission = New-PlatformApiPermissionRequest `
+        $expectedPermission = Get-PlatformApiPermissionRequests `
             -Config $Config -Kind $Kind -ApiId $apiId `
             -Source $source -FunctionArn $functionArn
 

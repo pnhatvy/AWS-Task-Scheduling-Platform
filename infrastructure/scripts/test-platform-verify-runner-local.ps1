@@ -176,13 +176,14 @@ foreach ($kind in @("Demo", "Management")) {
 
         $integrations += $integration
 
-        $permission = New-PlatformApiPermissionRequest -Config $config `
+        $permissionRequests = @(Get-PlatformApiPermissionRequests -Config $config `
             -Kind $kind -ApiId $apiId -Source $source `
-            -FunctionArn $functionArn
+            -FunctionArn $functionArn)
 
         $policy = @{
             Version = "2012-10-17"
             Statement = @(
+                foreach ($permission in $permissionRequests) {
                 @{
                     Sid = $permission.StatementId
                     Effect = "Allow"
@@ -197,6 +198,7 @@ foreach ($kind in @("Demo", "Management")) {
                             "AWS:SourceAccount" = $permission.SourceAccount
                         }
                     }
+                }
                 }
             )
         }
@@ -445,6 +447,21 @@ function Invoke-VerificationRunnerCase {
 
 Invoke-VerificationRunnerCase -ExpectedFailed 0 `
     -Label "Healthy bootstrap reports 20 PASS, 0 FAIL without writes."
+
+$demoPermissionArn = $state.resources.PSObject.Properties["Lambda-demo-api"].Value.Arn
+$savedDemoPolicyJson = $script:VerifierRunnerMock.Policies[$demoPermissionArn]
+$getOnlyDemoPolicy = ConvertFrom-Json -InputObject $savedDemoPolicyJson
+$getOnlyDemoPolicy.Statement = @($getOnlyDemoPolicy.Statement | Where-Object {
+    $_.Sid -cnotlike "*-PostReports"
+})
+$script:VerifierRunnerMock.Policies[$demoPermissionArn] = (
+    ConvertTo-Json -InputObject $getOnlyDemoPolicy -Depth 12 -Compress
+)
+Invoke-VerificationRunnerCase -ExpectedFailed 1 `
+    -FailurePattern "*policy structure*" `
+    -Label "Missing Demo POST permission fails read-only verification."
+$script:VerifierRunnerMock.Policies[$demoPermissionArn] = $savedDemoPolicyJson
+
 
 $script:VerifierRunnerMock.Jobs = Copy-VerificationFixture -Value $jobsTable
 $script:VerifierRunnerMock.Jobs.GlobalSecondaryIndexes[0].Projection.ProjectionType = "ALL"

@@ -25,13 +25,20 @@ function Get-PlatformApiDefinition {
             Kind = "Demo"
             Name = $Config.resources.demoApiName
             Routes = @(
-                [PSCustomObject]@{
-                    RouteKey = "GET /health"
-                    Source = "demo-api"
-                }
-                [PSCustomObject]@{
-                    RouteKey = "GET /error"
-                    Source = "demo-api"
+                foreach ($demoRouteKey in @(
+                    "GET /health"
+                    "GET /error"
+                    "GET /demo/health"
+                    "GET /demo/error"
+                    "GET /demo/unstable"
+                    "GET /demo/timeout"
+                    "GET /demo/reports"
+                    "POST /demo/reports"
+                )) {
+                    [PSCustomObject]@{
+                        RouteKey = $demoRouteKey
+                        Source = "demo-api"
+                    }
                 }
             )
         }
@@ -277,6 +284,29 @@ function New-PlatformApiPermissionRequest {
     }
 }
 
+function Get-PlatformApiPermissionRequests {
+    param(
+        [object]$Config,
+        [ValidateSet("Demo", "Management")][string]$Kind,
+        [string]$ApiId,
+        [ValidateSet("demo-api", "job-api", "execution-api")][string]$Source,
+        [string]$FunctionArn
+    )
+
+    $primary = New-PlatformApiPermissionRequest `
+        -Config $Config -Kind $Kind -ApiId $ApiId `
+        -Source $Source -FunctionArn $FunctionArn
+
+    $primary
+
+    if ($Kind -ceq "Demo" -and $Source -ceq "demo-api") {
+        $post = @{} + $primary
+        $post.StatementId = "$($primary.StatementId)-PostReports"
+        $post.SourceArn = "arn:aws:execute-api:$($Config.region):$($Config.expectedAccountId):$ApiId/*/POST/demo/reports"
+        $post
+    }
+}
+
 function Get-PlatformLambdaPolicyOrNull {
     param(
         [object]$Config,
@@ -301,7 +331,7 @@ function Get-PlatformLambdaPolicyOrNull {
     }
 }
 
-function Assert-PlatformApiInvokePolicy {
+function Assert-PlatformApiInvokeSinglePolicy {
     param(
         [object]$Expected,
         [object]$Policy
@@ -354,58 +384,115 @@ function Assert-PlatformApiInvokePolicy {
         -Label "Lambda permission source account"
 }
 
+function Assert-PlatformApiInvokePolicy {
+    param([object]$Expected, [object]$Policy, [switch]$AllowMissing)
+
+    $expectedItems = @($Expected)
+    $statements = @($Policy.Statement | Where-Object { $null -ne $_ })
+    $expectedIds = @($expectedItems | ForEach-Object { $_.StatementId })
+
+    if (
+        $Policy.Version -cne "2012-10-17" -or
+        $expectedItems.Count -eq 0 -or
+        @($expectedIds | Select-Object -Unique).Count -ne $expectedItems.Count
+    ) {
+        throw "Unexpected Lambda policy structure or expected statements."
+    }
+
+    if (-not $AllowMissing -and $statements.Count -ne $expectedItems.Count) {
+        throw "Unexpected Lambda policy structure or additional statements."
+    }
+
+    foreach ($statement in $statements) {
+        $matches = @($expectedItems | Where-Object {
+            $_.StatementId -ceq $statement.Sid
+        })
+        $duplicates = @($statements | Where-Object {
+            $_.Sid -ceq $statement.Sid
+        })
+
+        if ($matches.Count -ne 1 -or $duplicates.Count -ne 1) {
+            throw "Unexpected Lambda permission statement."
+        }
+
+        Assert-PlatformApiInvokeSinglePolicy -Expected $matches[0] -Policy (
+            [PSCustomObject]@{
+                Version = $Policy.Version
+                Statement = @($statement)
+            }
+        )
+    }
+}
+
 function Ensure-PlatformApiInvokePermission {
     param(
         [object]$Config,
-
-        [ValidateSet("Demo", "Management")]
-        [string]$Kind,
-
+        [ValidateSet("Demo", "Management")][string]$Kind,
         [string]$ApiId,
-
-        [ValidateSet("demo-api", "job-api", "execution-api")]
-        [string]$Source,
-
+        [ValidateSet("demo-api", "job-api", "execution-api")][string]$Source,
         [string]$FunctionArn
     )
 
-    $expected = New-PlatformApiPermissionRequest `
+    $expected = @(Get-PlatformApiPermissionRequests `
         -Config $Config -Kind $Kind -ApiId $ApiId `
-        -Source $Source -FunctionArn $FunctionArn
+        -Source $Source -FunctionArn $FunctionArn)
 
     $tags = Invoke-PlatformAwsJson -Config $Config -CommandArgs @(
-        "lambda", "list-tags",
-        "--resource", $FunctionArn
+        "lambda", "list-tags", "--resource", $FunctionArn
     )
-
     Assert-PlatformTagMap -Config $Config `
         -TagMap $tags.Tags -Resource $FunctionArn
 
-    $current = Get-PlatformLambdaPolicyOrNull `
-        -Config $Config -FunctionArn $FunctionArn
+    foreach ($permission in $expected) {
+        $current = Get-PlatformLambdaPolicyOrNull `
+            -Config $Config -FunctionArn $FunctionArn
+        $request = @{} + $permission
 
-    if ($null -ne $current) {
-        $policy = ConvertFrom-Json -InputObject $current.Policy -ErrorAction Stop
-        Assert-PlatformApiInvokePolicy -Expected $expected -Policy $policy
-        return
+        if ($null -ne $current) {
+            $policy = ConvertFrom-Json -InputObject $current.Policy -ErrorAction Stop
+            # A known subset is accepted only while adding missing statements.
+            # The read-only verifier always requires the complete policy.
+            Assert-PlatformApiInvokePolicy -Expected $expected `
+                -Policy $policy -AllowMissing
+
+            $present = @($policy.Statement | Where-Object {
+                $_.Sid -ceq $permission.StatementId
+            })
+            if ($present.Count -eq 1) { continue }
+
+            if ([string]::IsNullOrWhiteSpace([string]$current.RevisionId)) {
+                throw "Lambda policy revision is required before adding permission."
+            }
+            $request.RevisionId = [string]$current.RevisionId
+        }
+
+        $requestPath = Write-PlatformJson `
+            -RelativePath "requests/permission-$($permission.StatementId).json" `
+            -Value $request
+
+        Invoke-PlatformAwsJson -Config $Config -CommandArgs @(
+            "lambda", "add-permission", "--cli-input-json", "file://$requestPath"
+        ) | Out-Null
+
+        $confirmed = Get-PlatformLambdaPolicyOrNull `
+            -Config $Config -FunctionArn $FunctionArn
+        if ($null -eq $confirmed) {
+            throw "Lambda permission could not be confirmed."
+        }
+
+        $confirmedPolicy = ConvertFrom-Json -InputObject $confirmed.Policy -ErrorAction Stop
+        Assert-PlatformApiInvokePolicy -Expected $expected `
+            -Policy $confirmedPolicy -AllowMissing
+        $added = @($confirmedPolicy.Statement | Where-Object {
+            $_.Sid -ceq $permission.StatementId
+        })
+        if ($added.Count -ne 1) {
+            throw "Added Lambda permission is not visible on readback."
+        }
     }
 
-    $requestPath = Write-PlatformJson `
-        -RelativePath "requests/permission-$ApiId-$Source.json" `
-        -Value $expected
-
-    Invoke-PlatformAwsJson -Config $Config -CommandArgs @(
-        "lambda", "add-permission",
-        "--cli-input-json", "file://$requestPath"
-    ) | Out-Null
-
-    $confirmed = Get-PlatformLambdaPolicyOrNull `
-        -Config $Config -FunctionArn $FunctionArn
-
-    if ($null -eq $confirmed) {
-        throw "Lambda permission could not be confirmed."
-    }
-
-    $policy = ConvertFrom-Json -InputObject $confirmed.Policy -ErrorAction Stop
-    Assert-PlatformApiInvokePolicy -Expected $expected -Policy $policy
+    $final = Get-PlatformLambdaPolicyOrNull -Config $Config -FunctionArn $FunctionArn
+    if ($null -eq $final) { throw "Lambda invoke policy is missing after update." }
+    $finalPolicy = ConvertFrom-Json -InputObject $final.Policy -ErrorAction Stop
+    Assert-PlatformApiInvokePolicy -Expected $expected -Policy $finalPolicy
 }
