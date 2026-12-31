@@ -20,13 +20,13 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 ];
 
 const descriptions: Record<Page, string> = {
-  Dashboard: "A clear view of your scheduled work.",
+  Dashboard: "Manage scheduled jobs and review execution history.",
   Jobs: "Manage the HTTP tasks you want to run on a schedule.",
   Executions: "Review the history and outcome of your scheduled tasks.",
 };
 
 function App() {
-  const [page, setPage] = useState<Page>("Dashboard");
+  const [page, setPage] = useState<Page>("Jobs");
   const [historyJobId, setHistoryJobId] = useState("");
 
   function openJobHistory(jobId: string) {
@@ -66,8 +66,8 @@ function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <span className="status-dot" />
-          Frontend development
+          <span className="status-dot" aria-hidden="true" />
+          Scheduling workspace
         </div>
       </aside>
 
@@ -106,44 +106,40 @@ function App() {
                 </div>
               </section>
 
-              <div className="section-heading">
-                <div>
-                  <h2>Overview</h2>
-                  <p>
-                    System activity will appear here when the API is connected.
-                  </p>
-                </div>
-              </div>
-
-              <section className="overview-grid" aria-label="Overview">
-                {[
-                  "Total jobs",
-                  "Active jobs",
-                  "Total executions",
-                  "Success rate",
-                ].map((label) => (
-                  <article className="metric-card" key={label}>
-                    <span>{label}</span>
-                    <strong>—</strong>
-                    <small>Data not connected</small>
-                  </article>
-                ))}
-              </section>
-
-              <section className="panel">
+              <section className="panel" aria-labelledby="workspace-actions-title">
                 <div className="panel-header">
-                  <div>
-                    <h2>Recent activity</h2>
-                    <p>Latest execution results will be shown here.</p>
-                  </div>
+                  <h2 id="workspace-actions-title">Workspace shortcuts</h2>
+                  <p>Choose a task to get started.</p>
                 </div>
-                <div className="empty-state">
-                  <span className="empty-icon">
-                    <Activity size={23} />
-                  </span>
-                  <h3>No activity to display yet</h3>
-                  <p>Connect the backend to view execution history.</p>
-                </div>
+
+                <article className="panel-header">
+                  <h3>Scheduled jobs</h3>
+                  <p>Create and edit HTTP jobs, activate their schedules, or remove jobs.</p>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    style={{ marginTop: 12 }}
+                    onClick={() => setPage("Jobs")}
+                  >
+                    Open jobs
+                  </button>
+                </article>
+
+                <article className="panel-header">
+                  <h3>Execution history</h3>
+                  <p>Review outcomes, HTTP status, attempts and execution timing by Job ID.</p>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    style={{ marginTop: 12 }}
+                    onClick={() => {
+                      setHistoryJobId("");
+                      setPage("Executions");
+                    }}
+                  >
+                    Open execution history
+                  </button>
+                </article>
               </section>
             </>
           ) : page === "Jobs" ? (
