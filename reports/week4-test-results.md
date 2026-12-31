@@ -27,8 +27,8 @@ thành một tỷ lệ PASS chung hoặc suy ra coverage toàn hệ thống.
 
 Nguồn: [readiness checklist](../infrastructure/week4-readiness.md),
 [local check evidence](../evidence/week-4/01b-Local-Readiness-Checks.png)
-và output test người thực hiện đã cung cấp trong quá trình triển khai.
-Không khẳng định mọi output local đều có ảnh riêng.
+và output các lần chạy test trong quá trình triển khai.
+Một số output local được lưu qua terminal, chưa có ảnh riêng.
 
 ## 3. Kiểm thử deployment, authentication và Job management trên AWS
 
@@ -81,8 +81,8 @@ StatusCode 200 của API Invoke không đồng nghĩa hàm thực thi thành cô
 | AWS-18 | Tạo/activate scheduled POST Job | SUCCESS/200, 1 attempt, 0 retries; method POST và endpoint được đối chiếu DDB; schedule sau Delete trả [] | [Create](../evidence/week-4/12c-POST-Job-Created.png), [history](../evidence/week-4/12d-POST-Execution-Success.png), [DDB/removal](../evidence/week-4/12e-POST-AWS-Verified.png) |
 | UI-01 | Tra history Job POST đã xóa | Đúng Job ID; method, endpoint, execution ID, attempts/retries và timing được hiển thị | [Details](../evidence/week-4/13a-History-Execution-Details.png) |
 | UI-02 | Từ kết quả thành công, tìm not-a-job-id | Hiện lỗi Invalid UUID cho ID mới; kết quả cũ và Load more không còn hiển thị | [Search error](../evidence/week-4/13b-History-Search-Error-Clears-Results.png) |
-| UI-03 | View history từ Job chưa chạy | Tự điền đúng Job ID và tải empty state; không cần nhập tay. Job tạm giữ DISABLED, sau đó người thực hiện xác nhận đã Delete | [Action](../evidence/week-4/13c-Job-View-History-Action.png), [empty](../evidence/week-4/13d-History-Navigation-Empty.png) |
-| UI-04 | Jobs mặc định và Dashboard shortcuts | Hai ảnh thể hiện giao diện; người thực hiện xác nhận F5 mở Jobs và hai nút điều hướng đúng | [Default](../evidence/week-4/14a-Default-Jobs-Page.png), [shortcuts](../evidence/week-4/14b-Dashboard-Workspace-Shortcuts.png) |
+| UI-03 | View history từ Job chưa chạy | Tự điền đúng Job ID và tải empty state; không cần nhập tay. Job tạm giữ DISABLED, sau đó đã Delete Job thử | [Action](../evidence/week-4/13c-Job-View-History-Action.png), [empty](../evidence/week-4/13d-History-Navigation-Empty.png) |
+| UI-04 | Jobs mặc định và Dashboard shortcuts | Đã kiểm tra F5 mở Jobs và hai nút điều hướng đúng; ảnh ghi lại giao diện tương ứng | [Default](../evidence/week-4/14a-Default-Jobs-Page.png), [shortcuts](../evidence/week-4/14b-Dashboard-Workspace-Shortcuts.png) |
 
 POST /demo/reports là endpoint mô phỏng để kiểm thử HTTP, không tạo báo cáo
 nghiệp vụ thật. Test thành công không chứng minh hiệu ứng idempotent ở một
