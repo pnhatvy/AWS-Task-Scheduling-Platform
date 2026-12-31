@@ -15,14 +15,15 @@ Bộ scripts triển khai theo pha:
 
 | Pha | Phạm vi | Trạng thái xác minh |
 |---|---|---|
-| Data | DynamoDB, GSI recovery, SQS, Scheduler group | Cú pháp và plan local đạt; chưa chạy AWS |
-| Compute | Năm Lambda ở trạng thái bootstrap | Cú pháp, plan, ZIP và tests giả lập đạt; chưa chạy AWS |
-| Auth | Cognito pool, public client và classic Hosted UI domain | Cú pháp, plan và tests giả lập đạt; chưa chạy AWS |
-| Api | Demo API, Management API, JWT authorizer, routes, Lambda permissions và Demo API URL | Cú pháp, plan, request/response validators và permission tests local đạt; chưa chạy AWS |
-| Monitoring | Năm log groups, hai alarms và recovery schedule DISABLED | Cú pháp, plan, builders, response validators và executor tests giả lập đạt; chưa chạy AWS |
+| Data | DynamoDB, GSI recovery, SQS, Scheduler group | Đã triển khai AWS ngày 28/12; evidence 03a |
+| Compute | Năm Lambda ở trạng thái bootstrap | Đã bootstrap năm Lambda ngày 28/12; evidence 03b |
+| Auth | Cognito pool, public client và classic Hosted UI domain | Đã triển khai Cognito ngày 28/12; evidence 03c |
+| Api | Demo API, Management API, JWT authorizer, routes, Lambda permissions và Demo API URL | Đã triển khai 28/12; mở rộng Demo routes/POST permission và kiểm thử 31/12 |
+| Monitoring | Năm log groups, hai alarms và recovery schedule DISABLED | Đã triển khai 28/12; có evidence alarm transitions và recovery có kiểm soát |
 
-Thứ tự triển khai dự kiến: Data → Compute → Auth → Api → Monitoring.
-Chưa chạy pha nào với `-Execute`.
+Thứ tự triển khai: Data → Compute → Auth → Api → Monitoring.
+Các pha đã được chạy trên AWS ngày 28/12/2026; đây là mốc đã ghi nhận,
+không phải xác nhận tài nguyên hiện tại ở mọi thời điểm sau đó.
 
 Compute bootstrap giữ activation/recovery tắt. Pha Api nối Demo API URL
 vào các Lambda liên quan. Pha Monitoring không bật hai chức năng này.
@@ -48,9 +49,10 @@ Executor monitoring đã được kiểm thử bằng AWS mock:
 - Giữ AccessDenied là lỗi, không coi là tài nguyên chưa tồn tại.
 - Từ chối triển khai khi thiếu pha Api.
 
-Các tests giả lập không chứng minh quyền IAM, hành vi AWS thực tế,
-alarm transitions hoặc recovery execution. Những phần này còn chờ
-kiểm thử trên môi trường được dựng lại.
+Các tests giả lập không chứng minh hành vi AWS thực tế. Kiểm thử AWS riêng
+đã ghi nhận recovery từ fixture stale có kiểm soát và hai alarm transitions;
+không suy rộng thành toàn bộ failure/concurrency scenarios đều đã test AWS.
+Xem [evidence Week 4](../evidence/week-4/), nhóm 09-10.
 
 Lệnh xem kế hoạch, không gọi AWS:
 
@@ -64,6 +66,37 @@ Lệnh xem kế hoạch, không gọi AWS:
 
 State và JSON sinh ra nằm trong `.local/platform/`, được Git ignore.
 Config không chứa credentials hoặc mật khẩu.
+
+### Fresh bootstrap và runtime đang hoạt động
+
+Với môi trường mới, credentials hợp lệ và deployment state phù hợp,
+chạy từ thư mục gốc repo:
+
+```powershell
+$ErrorActionPreference = "Stop"
+foreach ($deployStage in @("Data", "Compute", "Auth", "Api", "Monitoring")) {
+    & ./infrastructure/scripts/deploy-platform.ps1 -Phase $deployStage -Execute
+    if (-not $?) { throw "Deployment failed at $deployStage. Stop and inspect." }
+}
+& ./infrastructure/scripts/verify-platform.ps1 -Execute
+```
+
+Không dùng đoạn fresh-bootstrap này để sửa riêng một route trên môi trường runtime.
+Pha Api còn wire lại environment của Worker, Job API và Recovery theo bootstrap.
+Khi activation/recovery flags đã bật, cần kiểm tra drift trước; không sửa cấu hình
+hoặc tắt safeguards chỉ để rerun thành công. Ngày 31/12, Demo API hiện có được sửa
+riêng routes/permission với preflight và readback; không cập nhật Lambda environment.
+
+Demo API có tám routes: GET `/health`, `/error`, `/demo/health`, `/demo/error`,
+`/demo/unstable`, `/demo/timeout`, `/demo/reports`; POST `/demo/reports`.
+GET permission vẫn giới hạn API/account; POST statement riêng giới hạn đúng path.
+Permission migration chỉ thêm statement thiếu, không xóa statement GET;
+verifier yêu cầu đủ policy và từ chối statement lạ hoặc POST wildcard path.
+
+Sau bootstrap, tạo Cognito demo user bằng bước riêng và cấu hình frontend theo
+[Frontend README](../frontend/README.md). Nếu cần runtime tests, sửa riêng các
+runtime flags đã được duyệt và kiểm tra readback trước khi activate Job.
+Recovery schedule không tự bật cùng với runtime flag.
 
 ### Bootstrap verification
 
@@ -101,9 +134,11 @@ không sửa tài nguyên và không invoke Lambda.
 - Thiếu deployment phase hoặc sai account bị từ chối.
 - Các kịch bản runner không gọi lệnh AWS ghi hoặc ghi generated files/state.
 
-Các kết quả trên dùng fixtures và AWS mock. Chưa chạy verifier với
-`-Execute` trên AWS. Kiểm tra cấu hình không thay thế kiểm thử đăng nhập,
-HTTP end-to-end, recovery thực tế hoặc alarm transitions.
+Các validator/runner tests trên dùng fixtures và AWS mock. Verifier bản ngày
+28/12 đã chạy AWS thật, đạt 20 PASS / 0 FAIL khi flags còn tắt, trước khi mở rộng
+Demo routes ngày 31/12. Các test verifier cập nhật đã pass local sau thay đổi;
+chưa chạy lại toàn bộ bootstrap verifier mới trên môi trường runtime có flags bật.
+Kiểm tra cấu hình không thay thế HTTP end-to-end, recovery hoặc alarm transitions.
 
 ### Cleanup preview và inspection
 

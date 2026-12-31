@@ -112,6 +112,40 @@ Evidence checkpoints:
 - `65cdcd9`: deployment, authentication and CRUD regression.
 - `2edea1e`: activation, recovery, retry/DLQ and alarm verification.
 
+### Week 4 - Completion checks on 2026-12-31
+
+- Demo API deployment definitions now match the eight handler/allowlist routes.
+- Demo Lambda keeps its API-scoped GET permission and has an additional
+  permission restricted to `POST /demo/reports` for the same API/account.
+- Six missing routes were added to the existing Demo API with identity,
+  ownership, integration, stage and policy checks, followed by readback.
+  No Lambda environment update was requested during that correction.
+- Real GET/POST endpoint smoke tests returned HTTP 200.
+- A scheduled POST Job completed with HTTP 200, one attempt, zero retries;
+  its execution was matched in DynamoDB and its test schedule was removed.
+- History navigation, execution timing, search-error handling and empty state
+  were checked from the frontend. Multi-page pagination was not rechecked.
+- Jobs is the default page. Dashboard now contains working workspace shortcuts,
+  with no placeholder statistics or aggregate statistics API.
+- Frontend lint and TypeScript/Vite build passed after these changes.
+- Cost Explorer showed $0.00 in the selected account/region/date scope;
+  project-tag allocation was unavailable. See the
+  [cost review](reports/week4-cost-review.md) for limitations.
+
+Evidence: [Demo route readback](evidence/week-4/12a-Demo-Routes-Updated.png),
+[GET/POST smoke](evidence/week-4/12b-Demo-GET-POST-Smoke.png),
+[scheduled POST](evidence/week-4/12e-POST-AWS-Verified.png),
+[history details](evidence/week-4/13a-History-Execution-Details.png),
+[Dashboard shortcuts](evidence/week-4/14b-Dashboard-Workspace-Shortcuts.png).
+
+Commits: `8ed430d` (Demo routes/permissions), `2dd9ccc` (history),
+`9db0c6a` (Dashboard). Current frontend setup:
+[Frontend README](frontend/README.md).
+
+The full bootstrap verifier's live 20-PASS result was recorded on 2026-12-28,
+before the Demo route expansion. Updated permission/route verifier tests passed
+locally on 2026-12-31; this is not a new full live bootstrap verification run.
+
 The Week 3 sections below describe historical milestones.
 
 ### Environment Checkpoint - 2026-12-24
@@ -301,11 +335,11 @@ Jobs in ACTIVATING state.
 - Exactly-once HTTP execution is not guaranteed.
 - A hosted frontend deployment has not been verified;
   the frontend was tested locally against AWS APIs.
-- Dashboard statistics are not connected.
+- Dashboard is a navigation overview; aggregate statistics are outside the implemented scope.
 - CloudWatch alarms have no notification actions configured.
 - Live activation recovery testing covers a controlled stale fixture;
   other failure and concurrency scenarios are not established by that test.
-- Final cost review and full Week 4 resource cleanup remain pending.
+- Project-tag cost allocation is unavailable; full Week 4 cleanup and final cost/cleanup reconciliation remain pending.
 
 ### Worker Upgrade - Week 2
 

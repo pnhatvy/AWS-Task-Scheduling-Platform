@@ -4,7 +4,7 @@
 
 Task Scheduling Platform là bản Phase 1 của dịch vụ lập lịch gọi HTTP,
 triển khai trên AWS Learner Lab tại `us-east-1`, account `411466268282`.
-Tài liệu mô tả deployment và kết quả kiểm thử ngày 2026-12-28;
+Tài liệu mô tả deployment ngày 2026-12-28 và cập nhật kiểm chứng ngày 2026-12-31;
 không xác nhận tài nguyên vẫn đang tồn tại ở mọi thời điểm sau đó.
 
 ![Week 4 deployed architecture](diagrams/week4-deployed-architecture.png)
@@ -13,6 +13,12 @@ không xác nhận tài nguyên vẫn đang tồn tại ở mọi thời điểm
 - [Bản vector SVG](diagrams/week4-deployed-architecture.svg).
 - [Thiết kế Phase 1 ban đầu](diagrams/system-architecture.png) là tài liệu lịch sử,
   không phải sơ đồ deployment hiện hành.
+
+Sơ đồ giữ mốc cấu hình 28/12. Ngày 31/12, Demo API được mở rộng từ hai lên tám
+routes và bổ sung statement invoke riêng cho POST `/demo/reports` trên cùng API.
+Không thêm dịch vụ hoặc Lambda; nhãn Demo endpoints trong hình là ví dụ ở mốc cũ.
+Scheduled POST đã được đối chiếu SUCCESS/HTTP 200/1 attempt/0 retries trong DynamoDB;
+xem [evidence POST](../../evidence/week-4/12e-POST-AWS-Verified.png).
 
 Các ô tham chiếu Jobs/Executions ở nhiều luồng là cùng hai bảng DynamoDB,
 không phải các tài nguyên bổ sung.
@@ -27,7 +33,7 @@ không phải các tài nguyên bổ sung.
 | `task-scheduling-job-api` | Quản lý Job, version và dynamic schedules |
 | `task-scheduling-execution-api` | Đọc danh sách và chi tiết execution từ DynamoDB |
 | `task-scheduling-worker` | Đọc Job, claim execution, gọi HTTP, retry và ghi kết quả |
-| Demo API Gateway HTTP API | Công khai endpoint do nhóm sở hữu: `GET /health`, `GET /error` |
+| Demo API Gateway HTTP API | Tám Demo routes thuộc nhóm; GET health/error/reports/timeout/unstable và POST `/demo/reports` |
 | `task-scheduling-demo-api` | Trả HTTP 200/500 có kiểm soát để kiểm thử |
 | `task-scheduling-activation-recovery` Lambda | Khôi phục Job ACTIVATING bị stale bằng conditional claim, token và lease |
 | `TaskSchedulingJobs` | Cấu hình và trạng thái Job; GSI `JobStatusUpdatedAtIndex` phục vụ recovery |

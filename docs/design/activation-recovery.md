@@ -2,15 +2,24 @@
 
 ## 1. Implementation and verification status
 
-- Job activation was deployed and tested on AWS during Week 3.
-- The Week 3 AWS environment was subsequently cleaned up.
-- Automatic activation recovery has now been implemented locally.
-- Recorded local validation: 59 test files and 881 tests passed;
-  backend lint, formatting checks and all five Lambda builds passed.
-- The recovery Lambda, GSI and periodic recovery schedule have not yet
-  been deployed or tested on AWS.
+- Recovery is implemented; recorded local validation was 59 test files /
+  881 tests, backend lint/formatting and five Lambda builds passing.
+  These are checkpoint results, not a fresh test run for this document update.
+- The recovery GSI, Lambda and initially DISABLED periodic schedule were deployed
+  in AWS Learner Lab, us-east-1, on 2026-12-28.
+- A controlled fixture set one Job to stale ACTIVATING with intended ENABLED
+  while its real schedule remained DISABLED. The periodic recovery invocation
+  recovered the Job from version 3 to 5, enabled its existing schedule and
+  cleared the token/lease. Logs recorded RECOVERED, COMPLETED and failedCount 0.
+- Later invocations found no remaining candidate. After testing, the test Job
+  was deleted and the periodic recovery schedule was disabled.
+- This is not a demonstrated real Lambda crash or proof of every concurrency,
+  expired-lease, already-enabled-schedule or configuration-mismatch scenario.
 
-Local test results do not establish end-to-end recovery on AWS.
+Evidence: [fixture](../../evidence/week-4/09c-Stale-Activation-Fixture.png),
+[result](../../evidence/week-4/09e-Recovery-Result-AWS.png),
+[recovery log](../../evidence/week-4/09fa-Recovery-Execution-Logs.png),
+[test stopped](../../evidence/week-4/09g-Recovery-Test-Stopped.png).
 
 ## 2. Activation states
 
@@ -175,15 +184,18 @@ invocation to fail; ordinary PARTIAL results remain distinguishable from complet
   require operator investigation.
 - Bounded processing does not guarantee immediate recovery of every candidate.
 
-AWS verification must cover:
+AWS verification coverage at the recorded Week 4 checkpoint:
 
-1. GSI definition and readiness.
-2. Lambda configuration, permissions and periodic invocation.
-3. Recovery of a stale Job with an already enabled schedule.
-4. Recovery of a stale Job with a disabled schedule.
-5. Duplicate/concurrent invocations and expired ownership.
-6. Repeated execution after successful recovery.
-7. Rejection of mismatched configuration.
-8. Logs, final DynamoDB state and actual Scheduler state.
+| Scenario | Live AWS status |
+|---|---|
+| GSI definition/readiness | Verified by bootstrap checks |
+| Lambda configuration and periodic invocation | Verified in deployment/configuration and recovery logs |
+| Stale candidate with an already ENABLED actual schedule | Not separately verified live |
+| Stale candidate with a DISABLED actual schedule | Verified using the controlled fixture |
+| Concurrent invocations and expired ownership | Not separately verified live |
+| Later invocations after successful recovery | Verified: no remaining candidates |
+| Rejection of mismatched configuration | Not separately verified live |
+| Logs, final DynamoDB state and actual schedule | Verified for the controlled fixture |
 
-These checks remain pending until performed in the rebuilt AWS environment.
+Unverified live scenarios remain limitations. Local mock coverage is not
+evidence that those scenarios have been exercised on AWS.

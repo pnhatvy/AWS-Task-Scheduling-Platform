@@ -1,10 +1,22 @@
 # Week 4 — Local readiness and AWS evidence checklist
 
-## Phạm vi checkpoint
+## Trạng thái đã ghi nhận
 
-Task 3 hoàn thiện cleanup automation và task 4 kiểm tra local trước khi dựng lại AWS.
-Chưa chạy AWS deployment, inspection hoặc cleanup trong checkpoint này.
-Kết quả mock không chứng minh quyền LabRole, trạng thái tài nguyên AWS hoặc hành vi tích hợp.
+- Task 3/4: cleanup automation và local readiness đã hoàn thành, commit `ef8eb90`.
+- Ngày 28/12: deploy Data → Compute → Auth → Api → Monitoring;
+  bootstrap verifier đạt 20 PASS / 0 FAIL trước khi mở rộng Demo routes.
+- Kiểm thử AWS: authentication/CRUD/401/409, scheduled success,
+  controlled activation recovery, retry/DLQ correlation và hai alarm transitions.
+- Ngày 31/12: sửa Demo routes/POST permission, GET/POST smoke và scheduled POST;
+  execution SUCCESS, 1 attempt, 0 retries, 899 ms; test schedule đã gỡ.
+- History viewer và Dashboard shortcuts đã qua frontend lint/build và các
+  kiểm tra trình duyệt có evidence; F5 mở Jobs và hai shortcuts đã được xác nhận.
+- Chưa chạy lại phân trang nhiều trang. Full cleanup, demo và bộ bài nộp cuối
+  chưa được hoàn tất trong checkpoint này.
+
+Kết quả mock/local và AWS được ghi riêng; không gọi kết quả cũ là một test run mới.
+Các hướng dẫn bootstrap bên dưới dành cho môi trường mới; runtime hiện tại có
+flags bật, recovery schedule đã tắt sau test. Không rerun bootstrap một cách mù quáng.
 
 ## Kết quả local
 
@@ -14,7 +26,7 @@ Kết quả mock không chứng minh quyền LabRole, trạng thái tài nguyên
 - Infrastructure: cú pháp 42 scripts, 20 bộ test local và 7 plan đã pass. Lượt tổng hợp chạy 19 suites; suite `test-platform-local.ps1` chạy riêng và đã được thêm vào discovery của runner.
 - Git chỉ track hai `.env.example`; state, `.env.local`, bundles và ZIP được ignore.
 - `.env.example` frontend dùng placeholder, không sử dụng lại định danh AWS đã xóa của tuần 3.
-- Chưa commit hoặc push các thay đổi tại checkpoint này.
+- Local readiness đã lưu trong commit `ef8eb90`; các kết quả này là lịch sử checkpoint.
 
 Chạy lại từ thư mục gốc repo bằng Windows PowerShell:
 
@@ -90,16 +102,16 @@ toàn account. IAM/LabRole không bị đụng đến. Không kiểm tra bằng 
 bên trong AWS. Giữ deployment state để audit; trước lần dựng mới phải lưu trữ state/journal
 cũ vào nơi riêng và bắt đầu state mới, tránh áp lại IDs đã xóa.
 
-## Task 5 — Cần thao tác thủ công và mở Lab
+## Task 5 — Bootstrap đã thực hiện ngày 28/12/2026
 
-- [ ] Start Lab và chờ trạng thái sẵn sàng.
-- [ ] Cập nhật temporary credentials trên máy, không đưa vào repo/evidence/chat.
-- [ ] Xác minh account `411466268282`, region `us-east-1`, quyền dùng LabRole.
-- [ ] Chạy từng pha Data → Compute → Auth → Api → Monitoring, kiểm tra output mỗi pha.
-- [ ] Giữ activation/recovery flags tắt và recovery schedule DISABLED khi bootstrap.
-- [ ] Chạy `verify-platform.ps1 -Execute`, đối chiếu định danh mới trong state.
-- [ ] Tạo demo user/password bằng bước riêng; không ghi mật khẩu vào Git.
-- [ ] Cập nhật `.env.local` frontend bằng định danh mới, rồi restart dev server.
+- [x] Start Lab và chờ trạng thái sẵn sàng.
+- [x] Cập nhật temporary credentials trên máy, không đưa vào repo/evidence/chat.
+- [x] Xác minh account `411466268282`, region `us-east-1`, quyền dùng LabRole.
+- [x] Chạy từng pha Data → Compute → Auth → Api → Monitoring, kiểm tra output mỗi pha.
+- [x] Giữ activation/recovery flags tắt và recovery schedule DISABLED khi bootstrap.
+- [x] Chạy `verify-platform.ps1 -Execute`, đối chiếu định danh mới trong state.
+- [x] Tạo demo user/password bằng bước riêng; không ghi mật khẩu vào Git.
+- [x] Cập nhật `.env.local` frontend bằng định danh mới, rồi restart dev server.
 
 Các biến cần lấy từ deployment mới:
 
@@ -113,31 +125,39 @@ Các biến cần lấy từ deployment mới:
 | `VITE_JOB_API_URL` | Management API endpoint mới |
 | `VITE_EXECUTION_API_URL` | Management API endpoint mới |
 
-Không thay đổi `.env.local` hoặc thử đăng nhập bằng IDs cũ trong checkpoint local.
+Dùng IDs của deployment tương ứng; không tái sử dụng IDs của môi trường đã cleanup.
 
-## Evidence tuần 4 — thu thập khi thực hiện bước tương ứng
+## Evidence Week 4 đã có
 
-Lưu trong `evidence/week-4/`. Các tên dưới đây là kế hoạch, chưa có ảnh minh chứng.
-Ảnh CLI cần hiển thị account, region và thời gian phù hợp; không chụp token/password.
+Lưu trong [evidence/week-4](../evidence/week-4/). Tên thực tế khác kế hoạch ban đầu;
+không đổi tên ảnh đã commit chỉ để khớp một checklist cũ.
 
-| Tên dự kiến | Nội dung | Lab |
-|---|---|---|
-| `01-Local-Readiness-Checks.png` | Tổng hợp local checks, ghi rõ mock | Không |
-| `02-AWS-Identity-Region.png` | STS account, region, thời gian phiên | Có |
-| `03-Platform-Deployment.png` | Tài nguyên/định danh được dựng lại | Có |
-| `04-Bootstrap-Verification.png` | Verifier thật, flags/schedule còn tắt | Có |
-| `05-Frontend-Authentication.png` | Sign-in/sign-out, không lộ token | Có |
-| `06-Job-CRUD-Regression.png` | Create/list/edit/delete và reload | Có |
-| `07-Authorization-Version-Conflict.png` | HTTP 401, stale version HTTP 409 | Có |
-| `08-Scheduled-Execution-History.png` | Job/execution khớp frontend và AWS | Có |
-| `09-Activation-Recovery.png` | Trạng thái kẹt → recovery → kết quả đối chiếu | Có |
-| `10-Worker-Error-Alarm.png` | Lambda error mới và alarm transition | Có |
-| `11-Retry-DLQ-Correlation.png` | Message DLQ khớp execution thất bại mới | Có |
-| `12-Cost-Checkpoint.png` | Ngân sách/chi phí hiển thị, thời điểm và giới hạn số liệu | Có |
-| `13-Cleanup-Inspection.png` | Phạm vi và ownership trước cleanup | Có |
-| `14-Cleanup-Verified.png` | RunId, thời gian, final verification trong phạm vi | Có |
-| `15-Lab-Ended.png` | Lab đã End | Có |
+| Nhóm ảnh | Nội dung và phạm vi |
+|---|---|
+| 01a-01b | Local readiness, 34 checks; không gọi AWS |
+| 02 | AWS identity/region |
+| 03a-03e, 04 | Deploy các pha và bootstrap verifier bản 28/12 |
+| 05-05b | Authentication / sign-out |
+| 06a-06k, 07a-07d | CRUD, reload, AWS readback, 401 và stale-write 409 |
+| 08a-08i | Activation, successful execution, retained history và logs |
+| 09a-09g, gồm 09fa-09fc | Controlled stale recovery, periodic logs và dừng test |
+| 10a-10j | Retry, DLQ message correlation, DLQ alarm và controlled Lambda error alarm |
+| 11a-11f | Cost Explorer service scope, tag-filter limitation và tags đại diện |
+| 12a-12e | Demo route/permission correction, GET/POST smoke và scheduled POST |
+| 13a-13d | History details, search error, Job navigation và empty state |
+| 14a-14b | Jobs default page và Dashboard workspace shortcuts |
 
-Giữ thêm ảnh chi tiết nếu một ảnh không thể hiện đầy đủ kết quả. Quay demo trước
-cleanup; chỉ gọi endpoint do nhóm sở hữu. Test recovery, Worker alarm và DLQ cần
-kịch bản có kiểm soát riêng, chưa được thực hiện trong task 3/4.
+[Cost review](../reports/week4-cost-review.md) phân biệt số $0.00 đang hiển thị
+với chi phí cuối cùng và chi phí riêng dự án; chưa phân bổ theo tag được.
+
+## Việc còn lại và giới hạn
+
+- [ ] Kiểm tra bổ sung cron, timeout và từ chối endpoint ngoài nhóm nếu thực hiện;
+  không coi chúng đã pass AWS chỉ vì có unit tests.
+- [ ] Hoàn tất báo cáo kết quả có phân tích số đo, worklog Week 4 và AI declaration cuối.
+- [ ] Quay demo không quá 10 phút trước cleanup.
+- [ ] Chạy cleanup inspection và execution trên AWS, xác minh phạm vi tài nguyên đã gỡ.
+- [ ] Bổ sung cost/cleanup evidence cuối, End Lab và kiểm tra bộ bài nộp.
+
+CLI evidence cần account, region và thời điểm phù hợp; không chụp tokens/passwords.
+Giữ nguyên ảnh thực tế, không chỉnh sửa nội dung để tạo kết quả test.
