@@ -38,7 +38,7 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 | API | Amazon API Gateway |
 | Message Queue | Amazon SQS |
 | Monitoring | Amazon CloudWatch |
-| Infrastructure as Code | PowerShell deployment scripts; AWS SAM planned |
+| Deployment automation | PowerShell scripts for deployment, verification and cleanup |
 | Version Control | Git, GitHub |
 
 ## 5. Project Structure
@@ -74,6 +74,46 @@ The project provides a centralized platform for scheduling HTTP requests, monito
 
 ## 8. Current Status
 
+### Week 4 - Verified AWS Milestone
+
+The platform was rebuilt and tested in AWS Learner Lab, us-east-1,
+on 2026-12-28. Bootstrap verification recorded 20 passes and 0 failures.
+
+Verified results:
+
+- Cognito sign-in/sign-out and authenticated frontend access.
+- Job creation, editing and deletion, with persistence after reload.
+- HTTP 401 for missing/invalid tokens and HTTP 409 for stale updates.
+- Scheduled HTTP execution, correlated across the frontend,
+  DynamoDB and Worker logs.
+- Automatic activation recovery using a controlled stale ACTIVATING
+  fixture. The periodic recovery invocation restored the Job and its
+  schedule; subsequent invocations found no remaining candidate.
+- HTTP 500 retry handling: three attempts, two retries, and a FAILED
+  execution recorded in DynamoDB.
+- Direct retrieval of an SQS DLQ message matching the failed execution.
+- DLQ visible-message alarm transition to ALARM.
+- Worker Errors alarm transition to ALARM after one controlled
+  invocation with an invalid execution event.
+
+The recovery fixture and invalid-event invocation were controlled
+tests; they do not establish recovery from every possible production
+failure.
+
+Test Job schedules were removed and the periodic recovery schedule
+was disabled after testing. Full Week 4 resource cleanup remains pending.
+
+Evidence: [Week 4 screenshots](evidence/week-4/).
+
+Architecture: [Week 4 deployed diagram](docs/architecture/diagrams/week4-deployed-architecture.png)
+([editable draw.io](docs/architecture/diagrams/week4-deployed-architecture.drawio)).
+
+Evidence checkpoints:
+- `65cdcd9`: deployment, authentication and CRUD regression.
+- `2edea1e`: activation, recovery, retry/DLQ and alarm verification.
+
+The Week 3 sections below describe historical milestones.
+
 ### Environment Checkpoint - 2026-12-24
 
 The listed Week 3 AWS project resources in us-east-1 were deleted
@@ -81,10 +121,9 @@ after testing. Post-cleanup verification recorded 9 passes and 0 failures.
 The Learner Lab budget display showed Used $0 of $50 at the checkpoint;
 this is not a reconciled final cost.
 
-The implementation and test results below describe recorded milestones.
-AWS resources must be recreated before further integration testing.
-Update frontend configuration and verification-script parameters with
-the newly created API and Cognito identifiers.
+At this checkpoint, resources needed to be recreated before further
+integration testing. The rebuild and frontend configuration updates
+were subsequently completed during Week 4, as recorded above.
 
 Cleanup evidence:
 [Post-cleanup verification](evidence/week-3/84-Post-Cleanup-Verification.png).
@@ -168,6 +207,26 @@ The legacy deployment/cleanup scripts require updates before reuse.
 Learner Lab was ended after cleanup verification on 2026-12-24:
 [Session ended](evidence/week-3/85-Learner-Lab-Ended.png).
 
+### Current Deployment and Cleanup Documentation
+
+Use the Week 4 automation sections in the
+[Deployment Guide](infrastructure/deployment-guide.md) and the
+[Week 4 Readiness Checklist](infrastructure/week4-readiness.md).
+
+Current entry points:
+
+- Deployment: `infrastructure/scripts/deploy-platform.ps1`.
+- Bootstrap verification: `infrastructure/scripts/verify-platform.ps1`.
+- Cleanup: `infrastructure/scripts/cleanup-platform.ps1`.
+- Local readiness: `infrastructure/scripts/check-platform-local.ps1`.
+
+Bootstrap verification expects activation and recovery to be disabled.
+It is not an end-to-end runtime test and should not be used unchanged
+to validate an environment with those features enabled.
+
+The Week 3 verifier and legacy foundation instructions below are
+historical references.
+
 ## 9. Backend Development
 
 ### Requirements
@@ -191,7 +250,7 @@ Learner Lab was ended after cleanup verification on 2026-12-24:
 
     npm run build
 
-### Last Recorded Local Checks
+### Recorded Local Checks - Week 3
 
 These results were recorded during the Week 3 implementation.
 They are not a new test run performed while updating this document.
@@ -237,17 +296,16 @@ Jobs in ACTIVATING state.
 
 ### Current Limitations
 
-- Automatic recovery for Jobs stuck in ACTIVATING is not implemented.
 - Active Job quota checking is not atomic.
 - Cron validation is preliminary; Scheduler performs additional validation.
 - Exactly-once HTTP execution is not guaranteed.
-- A hosted frontend deployment has not been verified.
-- Full regression coverage and updates to deployment/cleanup automation remain pending.
-- Direct retrieval of the new Week 3 failed execution's matching SQS message
-  remains unverified; Worker logs recorded confirmed DLQ delivery.
+- A hosted frontend deployment has not been verified;
+  the frontend was tested locally against AWS APIs.
+- Dashboard statistics are not connected.
 - CloudWatch alarms have no notification actions configured.
-- The Worker Errors alarm was configured, but its transition on a new
-  Lambda execution error has not been tested.
+- Live activation recovery testing covers a controlled stale fixture;
+  other failure and concurrency scenarios are not established by that test.
+- Final cost review and full Week 4 resource cleanup remain pending.
 
 ### Worker Upgrade - Week 2
 

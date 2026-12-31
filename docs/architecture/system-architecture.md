@@ -1,229 +1,138 @@
+# Kiến trúc hệ thống - Week 4
 
-# Thiết kế kiến trúc hệ thống
+## 1. Phạm vi và mốc kiểm chứng
 
-## 1. Tổng quan
+Task Scheduling Platform là bản Phase 1 của dịch vụ lập lịch gọi HTTP,
+triển khai trên AWS Learner Lab tại `us-east-1`, account `411466268282`.
+Tài liệu mô tả deployment và kết quả kiểm thử ngày 2026-12-28;
+không xác nhận tài nguyên vẫn đang tồn tại ở mọi thời điểm sau đó.
 
-Hệ thống Task Scheduling Platform được thiết kế theo mô hình Serverless Architecture kết hợp Event-driven Architecture trên nền tảng Amazon Web Services (AWS).
+![Week 4 deployed architecture](diagrams/week4-deployed-architecture.png)
 
-Kiến trúc hướng đến việc tự động hóa quá trình lập lịch, thực thi HTTP request, quản lý lịch sử thực thi và xử lý các tác vụ thất bại mà không cần duy trì máy chủ hoạt động liên tục.
+- [Sơ đồ chỉnh sửa bằng draw.io](diagrams/week4-deployed-architecture.drawio).
+- [Bản vector SVG](diagrams/week4-deployed-architecture.svg).
+- [Thiết kế Phase 1 ban đầu](diagrams/system-architecture.png) là tài liệu lịch sử,
+  không phải sơ đồ deployment hiện hành.
 
-## 2. Kiến trúc tổng thể
+Các ô tham chiếu Jobs/Executions ở nhiều luồng là cùng hai bảng DynamoDB,
+không phải các tài nguyên bổ sung.
 
-![System Architecture](diagrams/system-architecture.png)
-
-Hệ thống được chia thành các thành phần chính:
-
-- Presentation Layer: Giao diện web sử dụng React và TypeScript.
-- API Layer: Amazon API Gateway tiếp nhận và định tuyến HTTP request.
-- Application Layer: AWS Lambda xử lý nghiệp vụ quản lý và thực thi tác vụ.
-- Scheduling Layer: Amazon EventBridge Scheduler quản lý lịch thực thi.
-- Data Layer: Amazon DynamoDB lưu cấu hình và lịch sử tác vụ.
-- Failure Handling Layer: Amazon SQS Dead Letter Queue lưu thông tin lỗi.
-- Monitoring Layer: Amazon CloudWatch theo dõi nhật ký và chỉ số hoạt động.
-- Security Layer: AWS IAM LabRole quản lý quyền truy cập tài nguyên.
-
-## 3. Vai trò của các thành phần
+## 2. Thành phần đã triển khai
 
 | Thành phần | Trách nhiệm |
 |---|---|
-| React Frontend | Quản lý tác vụ và hiển thị lịch sử thực thi |
-| API Gateway | Tiếp nhận và định tuyến HTTP request |
-| Job API Lambda | Quản lý Job và EventBridge Schedule |
-| Worker Lambda | Thực hiện HTTP request, retry và ghi lịch sử |
-| Demo API Lambda | Cung cấp endpoint kiểm thử thuộc quyền sở hữu của nhóm |
-| EventBridge Scheduler | Kích hoạt Worker Lambda theo lịch |
-| DynamoDB Jobs | Lưu cấu hình tác vụ |
-| DynamoDB JobExecutions | Lưu lịch sử thực thi |
-| SQS DLQ | Lưu thông tin sự kiện hoặc tác vụ thất bại |
-| CloudWatch | Logging và monitoring |
-| IAM LabRole | Cấp quyền tương tác giữa các dịch vụ |
+| React / TypeScript / Vite | Frontend chạy local tại `http://localhost:5174`, quản lý Jobs và xem lịch sử |
+| Amazon Cognito | User pool, public client và Hosted UI; đăng nhập bằng OAuth authorization code flow |
+| Management API Gateway HTTP API | Định tuyến CRUD, activation và execution history; JWT authorizer, scope `openid` |
+| `task-scheduling-job-api` | Quản lý Job, version và dynamic schedules |
+| `task-scheduling-execution-api` | Đọc danh sách và chi tiết execution từ DynamoDB |
+| `task-scheduling-worker` | Đọc Job, claim execution, gọi HTTP, retry và ghi kết quả |
+| Demo API Gateway HTTP API | Công khai endpoint do nhóm sở hữu: `GET /health`, `GET /error` |
+| `task-scheduling-demo-api` | Trả HTTP 200/500 có kiểm soát để kiểm thử |
+| `task-scheduling-activation-recovery` Lambda | Khôi phục Job ACTIVATING bị stale bằng conditional claim, token và lease |
+| `TaskSchedulingJobs` | Cấu hình và trạng thái Job; GSI `JobStatusUpdatedAtIndex` phục vụ recovery |
+| `TaskSchedulingExecutions` | Lịch sử execution; partition key `jobId`, sort key `executionKey` |
+| EventBridge Scheduler | Group `task-scheduling-group`, lịch `job-<jobId>` và lịch recovery riêng |
+| `task-scheduling-dlq` | SQS nhận application failure và Scheduler delivery failure theo hai cơ chế khác nhau |
+| CloudWatch | Năm Lambda log groups, retention 30 ngày; Worker Errors và DLQ visible-message alarms |
+| Existing `LabRole` | Lambda execution role và Scheduler target role, tuân thủ Learner Lab |
 
-## 4. Luồng quản lý tác vụ
+## 3. Authentication và quản lý Job
 
-![Job Management Sequence](diagrams/job-management.png)
+1. Frontend chuyển người dùng tới Cognito Hosted UI và nhận callback sau đăng nhập.
+2. Frontend gửi access token tới Management HTTP API bằng Bearer authorization.
+3. API Gateway kiểm tra JWT và scope trước khi gọi Lambda của route tương ứng.
+4. Job API kiểm tra input và endpoint do nhóm sở hữu, ghi Job vào DynamoDB
+   và tạo schedule tương ứng ở trạng thái DISABLED.
+5. Chỉnh sửa dùng optimistic version checking; stale version bị từ chối HTTP 409.
+6. Activation chuyển qua ACTIVATING, bật schedule hiện có, rồi hoàn tất ACTIVE/ENABLED.
+   `status: ACTIVE` của Job không tự có nghĩa schedule đã ENABLED.
+7. Delete gỡ schedule và đánh dấu Job DELETED; execution history được giữ lại.
 
-### Tạo tác vụ
+Execution API đọc trực tiếp lịch sử theo Job ID. Luồng đọc lịch sử không đi qua Worker.
+Frontend đã được kiểm thử local với AWS APIs; chưa xác minh hosted frontend deployment.
 
-1. Người dùng nhập thông tin tác vụ trên giao diện web.
-2. Frontend gửi HTTP request đến API Gateway.
-3. API Gateway chuyển request đến Job API Lambda.
-4. Lambda kiểm tra dữ liệu đầu vào và endpoint được phép sử dụng.
-5. Lambda lưu cấu hình Job vào DynamoDB và tạo lịch tương ứng trên EventBridge Scheduler.
-6. Hệ thống xác nhận kết quả tạo tác vụ.
-7. Frontend cập nhật danh sách Job.
+## 4. Scheduled execution, retry và DLQ
 
-### Chỉnh sửa tác vụ
+1. EventBridge Scheduler chuyển sự kiện tới Worker Lambda theo lịch.
+2. Worker validate event trước khi đọc Job và claim execution trong DynamoDB.
+3. Worker chỉ thực hiện HTTP tới endpoint được cho phép và ghi kết quả từng execution.
+4. GET có thể retry lỗi tạm thời theo policy, với exponential backoff;
+   POST được thử tối đa một lần để hạn chế tác động lặp.
+5. Khi hết retry, execution được ghi FAILED và Worker gửi bản tóm tắt lỗi vào SQS.
 
-Job API Lambda cập nhật thông tin Job trong DynamoDB và đồng bộ cấu hình Schedule tương ứng trên EventBridge Scheduler.
+Phải phân biệt các tầng lỗi:
 
-### Xóa tác vụ
+- **Scheduler delivery failure:** Scheduler retry việc chuyển giao theo policy;
+  nếu thất bại cuối cùng, Scheduler có thể gửi sự kiện tới DLQ đã cấu hình.
+  Cấu hình này không đồng nghĩa đã kiểm thử trực tiếp tình huống delivery failure.
+- **HTTP execution failure:** Worker nhận sự kiện thành công nhưng HTTP trả lỗi;
+  Worker xử lý retry, lưu FAILED và gửi application message vào DLQ.
+  Lambda invocation vẫn có thể hoàn tất thành công.
+- **Lambda invocation failure:** lỗi không được xử lý làm invocation thất bại,
+  được phản ánh vào metric `AWS/Lambda Errors`.
+  Sơ đồ không khẳng định đã cấu hình Lambda asynchronous failure destination riêng.
 
-Job API Lambda xóa hoặc vô hiệu hóa Schedule tương ứng và cập nhật dữ liệu Job theo chính sách lưu trữ của hệ thống.
+Conditional execution claims hạn chế xử lý trùng. Hệ thống không bảo đảm
+exactly-once HTTP execution. Không dùng HTTP 500 làm bằng chứng tự động cho Lambda Errors.
 
-Cần xử lý trường hợp một thao tác thành công nhưng thao tác còn lại thất bại để hạn chế sự không nhất quán giữa DynamoDB và EventBridge Scheduler.
+## 5. Automatic activation recovery
 
-## 5. Luồng thực thi tác vụ
+Lịch `task-scheduling-activation-recovery` có biểu thức `rate(1 minute)`.
+Khi schedule và runtime flag được bật, nó gọi Recovery Lambda định kỳ.
+Lambda query GSI tìm Job ACTIVATING quá ngưỡng stale, đọc lại và claim có điều kiện.
+Token và lease bảo vệ quyền xử lý; Lambda xác minh danh tính và cấu hình schedule
+trước khi enable schedule hiện có và finalize Job về ACTIVE/ENABLED.
 
-![Job Execution Sequence](diagrams/job-execution.png)
+Kiểm thử Week 4 dùng fixture stale có kiểm soát: DynamoDB ACTIVATING/ENABLED,
+schedule thực tế DISABLED. Recovery tự động khôi phục Job từ version 3 lên 5,
+xóa token/lease; log ghi RECOVERED và batch COMPLETED, failedCount 0.
+Các lượt sau không còn candidate cần xử lý. Đây không phải bằng chứng cho mọi
+tình huống crash, concurrency hoặc mất phản hồi AWS.
 
-1. EventBridge Scheduler xác định thời điểm thực thi theo lịch đã đăng ký.
-2. Scheduler kích hoạt Worker Lambda.
-3. Worker Lambda đọc thông tin Job từ DynamoDB.
-4. Worker kiểm tra trạng thái Job và endpoint được phép sử dụng.
-5. Worker thực hiện HTTP request đến Demo API.
-6. Worker ghi nhận HTTP Status Code, thời gian xử lý và kết quả.
-7. Nếu xảy ra lỗi phù hợp, Worker thực hiện retry theo chính sách đã cấu hình.
-8. Kết quả thực thi được lưu vào bảng JobExecutions.
-9. Người dùng truy vấn lịch sử thực thi thông qua API quản lý.
-10. CloudWatch ghi nhận nhật ký trong quá trình xử lý.
+Sau test, Job schedules đã được gỡ và recovery schedule đã DISABLED.
+Runtime flags activation/recovery vẫn được bật tại mốc kiểm thử;
+không nhầm trạng thái runtime này với bootstrap defaults tắt.
+Full resource cleanup Week 4 vẫn chưa hoàn thành tại checkpoint.
 
-## 6. Cơ chế Retry và xử lý lỗi
+## 6. Monitoring và bảo mật
 
-![Retry and Failure Handling](diagrams/retry-handling.png)
+- Năm Lambda log groups có retention 30 ngày.
+- `task-scheduling-worker-errors`: metric Lambda Errors; ngưỡng 1, period 300 giây.
+- `task-scheduling-dlq-visible`: SQS ApproximateNumberOfMessagesVisible;
+  ngưỡng 1, period 300 giây.
+- Hai alarm đã có evidence chuyển sang ALARM; không cấu hình notification actions.
+- Dùng LabRole có sẵn, không tạo IAM users/roles mới. Không khẳng định role dùng chung
+  của Learner Lab là một custom least-privilege role do dự án tự thiết kế.
+- Management API dùng JWT, kiểm tra input, endpoint allowlist và CORS origin cấu hình.
+- DynamoDB và SQS bật mã hóa phía dịch vụ; không đưa credentials hoặc token vào Git.
 
-### Scheduler Delivery Failure
+## 7. Quyết định kiến trúc và chi phí
 
-Khi EventBridge Scheduler không thể chuyển giao sự kiện đến Lambda, Scheduler thực hiện retry theo Retry Policy.
-
-Nếu hết số lần retry hoặc vượt quá thời gian lưu sự kiện, sự kiện thất bại được chuyển đến SQS DLQ đã cấu hình.
-
-### HTTP Execution Failure
-
-Khi Worker Lambda đã tiếp nhận sự kiện nhưng HTTP request thất bại, Worker chịu trách nhiệm xử lý lỗi ở tầng ứng dụng.
-
-Các lỗi tạm thời như timeout, lỗi kết nối, HTTP 429 và một số lỗi HTTP 5xx có thể được retry với Exponential Backoff.
-
-Khi hết số lần retry, Worker ghi nhận trạng thái thất bại vào DynamoDB và gửi thông tin lỗi đến SQS DLQ theo thiết kế.
-
-### Lambda Asynchronous Failure
-
-Lỗi xảy ra trong quá trình thực thi Lambda cần được phân biệt với lỗi chuyển giao của EventBridge Scheduler.
-
-Cấu hình xử lý lỗi bất đồng bộ của Lambda cần được xác minh để tránh retry chồng chéo hoặc mất thông tin lỗi.
-
-### Hạn chế thực thi trùng lặp
-
-Hệ thống cần xem xét cơ chế idempotency để hạn chế tác động của các sự kiện được chuyển giao nhiều lần, đặc biệt đối với các HTTP request làm thay đổi dữ liệu.
-
-## 7. Thiết kế bảo mật
-
-- Sử dụng LabRole có sẵn trong AWS Learner Lab.
-- Không tạo IAM User hoặc IAM Role mới.
-- Chỉ cho phép gọi HTTP endpoint thuộc quyền sở hữu của nhóm.
-- Kiểm tra dữ liệu đầu vào trước khi tạo Job.
-- Kiểm soát quyền truy cập API quản lý.
-- Giới hạn timeout, tần suất thực thi và số lần retry.
-- Không lưu AWS Credentials trong mã nguồn.
-- Không ghi thông tin nhạy cảm vào CloudWatch Logs.
-- Kiểm tra endpoint chuyển hướng để tránh vượt qua danh sách endpoint được phép.
-
-## 8. Khả năng quan sát hệ thống
-
-CloudWatch được sử dụng để theo dõi:
-
-- Số lần Lambda được kích hoạt.
-- Thời gian thực thi.
-- Số lượng lỗi.
-- Nhật ký thực thi tác vụ.
-- Hoạt động của EventBridge Scheduler.
-- Số lượng thông điệp trong SQS DLQ.
-
-Các thông tin này hỗ trợ kiểm thử, phân tích lỗi và đánh giá hiệu quả hoạt động của hệ thống.
-
-## 9. Khả năng mở rộng
-
-Việc tách biệt Job API Lambda và Worker Lambda giúp thành phần quản lý tác vụ và thành phần thực thi có thể hoạt động tương đối độc lập.
-
-Kiến trúc Serverless hỗ trợ mở rộng theo nhu cầu sử dụng trong giới hạn tài nguyên và hạn mức của AWS Learner Lab.
-
-Các hướng mở rộng trong tương lai bao gồm:
-
-- Điều phối các tác vụ phụ thuộc bằng AWS Step Functions.
-- Hỗ trợ workflow dạng DAG.
-- Quản lý nhiều tenant.
-- Phân quyền và giới hạn tài nguyên theo tenant.
-
-Các chức năng mở rộng không thuộc phạm vi bắt buộc của Phase 1.
-
-## 10. Kiểm soát chi phí
-
-- Sử dụng DynamoDB On-demand.
-- Giới hạn tần suất lập lịch.
-- Cấu hình Lambda Memory và Timeout phù hợp.
-- Giới hạn số lần retry.
-- Thiết lập CloudWatch Log Retention.
-- Theo dõi ngân sách AWS Learner Lab.
-- Dọn dẹp tài nguyên sau mỗi phiên làm việc.
-- Không triển khai EC2, RDS hoặc NAT Gateway khi không cần thiết.
-
-## 11. Các quyết định kiến trúc
-
-| Quyết định | Lý do |
+| Quyết định | Lý do và đánh đổi |
 |---|---|
-| Serverless Architecture | Giảm công việc quản trị hạ tầng |
-| Event-driven Architecture | Phù hợp với tác vụ được kích hoạt theo lịch |
-| EventBridge Scheduler | Đáp ứng yêu cầu lập lịch động |
-| Tách Job API và Worker | Phân chia trách nhiệm xử lý |
-| DynamoDB | Phù hợp dữ liệu Job và lịch sử thực thi |
-| SQS DLQ | Hỗ trợ lưu thông tin lỗi |
-| API Gateway HTTP API | Cung cấp API cho frontend |
-| LabRole | Tuân thủ giới hạn AWS Learner Lab |
-| AWS SAM | Hỗ trợ tái triển khai nếu môi trường cho phép |
+| EventBridge Scheduler | Phù hợp yêu cầu lịch động, không duy trì cron server |
+| Lambda | Compute theo lượt chạy; phải kiểm soát timeout, retry và concurrency trong Lab |
+| Tách Job API / Execution API / Worker / Recovery | Phân chia quản lý, đọc lịch sử, xử lý HTTP và reconciliation |
+| DynamoDB on-demand | Không quản lý database server; access pattern lịch sử theo Job và recovery qua GSI |
+| SQS DLQ | Giữ thông tin failure để đối chiếu, cần phân biệt nguồn message |
+| HTTP APIs và public Cognito client | Kết nối frontend với authenticated management routes |
+| PowerShell automation | Rebuild, inspect, verify và cleanup trong giới hạn Learner Lab; không yêu cầu SAM mới |
 
-## 12. Giới hạn và các nội dung cần xác minh
+Giới hạn retry/timeout, retention 30 ngày và việc không thêm EC2/RDS/NAT Gateway
+giảm tài nguyên cần vận hành. Tính sẵn sàng dựa trên các managed services trong một
+region; chưa kiểm chứng multi-region failover hoặc scalability ngoài giới hạn Lab.
+Cost Explorer review, phân tích chi phí thực tế và cleanup evidence cuối vẫn cần hoàn tất.
 
-- Quyền truy cập thực tế của LabRole.
-- Trust Policy cho EventBridge Scheduler.
-- Quyền PassRole khi tạo Schedule.
-- Khả năng triển khai AWS SAM và CloudFormation.
-- Phương án hosting frontend.
-- Hạn mức tài nguyên và ngân sách Learner Lab.
-- Độ chính xác lập lịch và độ trễ thực thi.
-- Cơ chế retry và xử lý lỗi bất đồng bộ.
+## 8. Evidence và tài liệu vận hành
 
-## 13. Kết luận
+- [Evidence Week 4](../../evidence/week-4/): nhóm 03-04 deployment/bootstrap,
+  05-07 authentication/CRUD, 08 scheduled success, 09 recovery, 10 retry/DLQ/alarms.
+- [Deployment Guide](../../infrastructure/deployment-guide.md): ưu tiên phần automation Week 4.
+- [Readiness checklist](../../infrastructure/week4-readiness.md).
+- Các sequence diagrams cũ dưới `diagrams/` là tài liệu thiết kế lịch sử;
+  không dùng chúng để khẳng định cấu hình Week 4 chưa được mô tả ở đây.
 
-Kiến trúc được đề xuất đáp ứng các yêu cầu chính của đề tài Task Scheduling Platform, bao gồm quản lý tác vụ, lập lịch động, thực thi HTTP request, lưu lịch sử và xử lý lỗi.
-
-Thiết kế là cơ sở để triển khai các thành phần AWS trong những giai đoạn tiếp theo.
-
-Tính khả thi và hiệu quả của kiến trúc sẽ được xác minh thông qua quá trình triển khai và kiểm thử thực tế trên AWS Learner Lab.
-
-## 14. Worker Architecture - Week 2
-<!-- task6-docs -->
-
-This section describes Task 6 local implementation and takes precedence over
-the Week 1 proof-of-concept execution flow. Existing diagrams are retained as
-historical design evidence.
-
-```mermaid
-flowchart TD
-    A[Scheduler event] --> B[Worker handler]
-    B --> C[Validate event and load Job]
-    C --> D{Eligible and valid Job?}
-    D -->|No| E[Skip or reject]
-    D -->|Yes| F[Conditional execution claim]
-    F --> G{Claim acquired?}
-    G -->|Duplicate| H[Skip duplicate]
-    G -->|Uncertain or stale| I[Reconciliation required]
-    G -->|Yes| J[HTTP execution with timeout]
-    J --> K{Successful response?}
-    K -->|Yes| L[Persist SUCCESS]
-    K -->|No| M{GET retry allowed and time remains?}
-    M -->|Yes| N[Persist RETRYING and backoff]
-    N --> J
-    M -->|No| O[Persist FAILED]
-    O --> P[Send sanitized SQS DLQ message]
-    P --> Q[Return outcome and log delivery status]
-```
-
-- Worker handler delegates to ExecutionService.
-- JobLoader reads the Jobs table and checks ACTIVE / ENABLED and configuration.
-- ExecutionRepository manages conditional claims and ownership/revision checks.
-- HTTP execution is restricted to allowed team-owned endpoints.
-- DLQ delivery occurs after persisting FAILED; failed delivery is reported
-  as unconfirmed, not silently treated as successful.
-- DynamoDB writes and SQS sends are separate operations; automatic
-  reconciliation and outbox processing are not implemented.
-- Dynamic schedules remain DISABLED until AWS system integration.
-  The diagram describes the intended deployed flow; tests so far are local.
+AWS architecture icons: Amazon Web Services, phân phối qua
+[awslabs/aws-icons-for-plantuml](https://github.com/awslabs/aws-icons-for-plantuml).
+Icons được nhúng nguyên bản; giấy phép [CC BY-ND 2.0](diagrams/aws-icons-LICENSE.txt).
