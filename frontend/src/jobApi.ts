@@ -38,10 +38,19 @@ export type JobListItem = {
 
 export type ExecutionItem = {
   executionKey: string;
+  executionId?: string;
   status: string;
+  httpMethod?: "GET" | "POST";
+  endpoint?: string;
   scheduledAt?: string;
+  startedAt?: string;
+  finishedAt?: string;
+  durationMs?: number;
+  scheduleDelayMs?: number;
   httpStatusCode?: number;
   attemptCount?: number;
+  retryCount?: number;
+  errorCode?: string;
   errorMessage?: string;
 };
 

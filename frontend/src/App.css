@@ -524,3 +524,35 @@ h1 {
 .execution-jobs-button {
   margin-top: 20px;
 }
+
+.job-history-button {
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+
+.execution-record {
+  overflow-wrap: anywhere;
+}
+
+.execution-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 16px 0;
+}
+
+.execution-metadata dt {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.execution-metadata dd {
+  margin: 4px 0 0;
+  color: #334155;
+}
+
+@media (max-width: 640px) {
+  .execution-metadata {
+    grid-template-columns: 1fr;
+  }
+}

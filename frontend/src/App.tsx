@@ -27,6 +27,12 @@ const descriptions: Record<Page, string> = {
 
 function App() {
   const [page, setPage] = useState<Page>("Dashboard");
+  const [historyJobId, setHistoryJobId] = useState("");
+
+  function openJobHistory(jobId: string) {
+    setHistoryJobId(jobId);
+    setPage("Executions");
+  }
 
   return (
     <div className="app-shell">
@@ -141,9 +147,13 @@ function App() {
               </section>
             </>
           ) : page === "Jobs" ? (
-            <JobsPage />
+            <JobsPage onViewHistory={openJobHistory} />
           ) : (
-            <ExecutionsPage onGoToJobs={() => setPage("Jobs")} />
+            <ExecutionsPage
+              key={historyJobId || "manual-history"}
+              initialJobId={historyJobId}
+              onGoToJobs={() => setPage("Jobs")}
+            />
           )}
         </main>
       </div>

@@ -29,7 +29,11 @@ function parseRequestBody(value: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-export default function JobsPage() {
+type JobsPageProps = {
+  onViewHistory: (jobId: string) => void;
+};
+
+export default function JobsPage({ onViewHistory }: JobsPageProps) {
   const formActionInFlight = useRef(false);
 
   const [showForm, setShowForm] = useState(false);
@@ -604,6 +608,15 @@ export default function JobsPage() {
                   <p style={{ overflowWrap: "anywhere" }}>
                     Job ID: {job.jobId}
                   </p>
+
+                  <button
+                    type="button"
+                    className="secondary-button job-history-button"
+                    disabled={listBusy}
+                    onClick={() => onViewHistory(job.jobId)}
+                  >
+                    View history
+                  </button>
 
                   <button
                     type="button"
