@@ -4,7 +4,7 @@
 
 - Dự án: Task Scheduling Platform, Phase 1.
 - AWS Learner Lab account: `411466268282`; region: `us-east-1`.
-- Các phiên AWS được ghi nhận: 28/12/2026 và 31/12/2026.
+- Các phiên AWS được ghi nhận: 28/12/2026, 31/12/2026 và 01/01/2027.
 - Frontend: React chạy local tại `http://localhost:5174`, gọi AWS APIs thật.
 - Báo cáo tổng hợp kết quả đã thực hiện; không phải một lần chạy lại toàn bộ test suite.
 - Evidence: [Week 4](../evidence/week-4/). Mỗi kết luận bên dưới chỉ áp dụng
@@ -120,7 +120,7 @@ throughput, SLA, scalability hoặc tỷ lệ thành công toàn workload.
   configuration mismatch và missing schedule trên AWS thật.
 - Scheduler delivery failure đưa message vào DLQ, khác application message đã kiểm tra.
 - Load testing, multi-region failover và tenant isolation; không đưa vào kết luận Phase 1.
-- Full cleanup Week 4 và kiểm tra tài nguyên còn lại: chưa thực hiện tại checkpoint này.
+- Full cleanup và inspection sau cleanup đã hoàn tất ngày 01/01/2027; chi tiết ở mục 9.
 
 ## 8. Chi phí và mốc Git
 
@@ -139,3 +139,26 @@ giới hạn phân bổ theo tag và tags trên tài nguyên đại diện; chư
 
 Bản này là phần kết quả kiểm thử để dùng trong báo cáo cuối;
 không thay thế báo cáo 15-30 trang, worklog, AI declaration, demo và cleanup evidence.
+
+## 9. Cleanup và đóng phiên ngày 01/01/2027
+
+- Pre-inspection: 21 recorded candidates, zero protected resources, zero dynamic Job schedules (15a).
+- Sửa đọc concurrency bằng projection rõ ràng: giá trị null là chưa đặt reserved concurrency;
+  giá trị 0 vẫn là reserved concurrency bằng 0; response mất và lỗi AWS vẫn dừng.
+- Sửa parser không phụ thuộc phần `when calling` sau mã lỗi. Test bao phủ lỗi SQS
+  bị ngắt dòng, AccessDenied và unknown failure; các lỗi không được phép vẫn bị chặn.
+- Quiesce, parser, core inspection, final resources và execution runner tests đạt bằng mock.
+  Đây là các lượt kiểm tra sửa cleanup, không phải rerun toàn bộ backend suite.
+- Lần chạy thật dừng ở DATA_FAILED sau khi queue đã được gửi lệnh xóa nhưng readback
+  NonExistentQueue chưa được phân loại. Resume cùng RunId
+  `ccb139cf748440eda2590c364ae0dcb9` hoàn tất phần Data/Logs và final verification.
+- Cleanup verified lúc `2027-01-01T01:40:32Z`: 21 recorded candidates absent (15b).
+- Inspection độc lập lúc `2027-01-01T01:42:06Z`: cả 21 mục MISSING,
+  dynamic Job schedules 0, protected resources 0 (15c).
+- Cost Explorer sau cleanup hiển thị $0.00, 10 services trong phạm vi chọn
+  01/12/2026–01/01/2027, us-east-1 (16a/16b); chưa phải final bill riêng dự án.
+- End Lab được lưu ở evidence 17. Video demo đã quay; cần rà thời lượng/nội dung trước khi nộp.
+
+Nguồn: [evidence Week 4](../evidence/week-4/), commit `ebdd8a6`.
+Phạm vi cleanup là tài nguyên ghi trong state và schedules thuộc owned group,
+không phải account-wide audit. Các kết quả tích hợp trước cleanup vẫn là kết quả lịch sử.

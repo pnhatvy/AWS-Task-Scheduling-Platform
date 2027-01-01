@@ -11,12 +11,15 @@
   execution SUCCESS, 1 attempt, 0 retries, 899 ms; test schedule đã gỡ.
 - History viewer và Dashboard shortcuts đã qua frontend lint/build và các
   kiểm tra trình duyệt có evidence; F5 mở Jobs và hai shortcuts đã được xác nhận.
-- Chưa chạy lại phân trang nhiều trang. Full cleanup, demo và bộ bài nộp cuối
-  chưa được hoàn tất trong checkpoint này.
+- Ngày 01/01/2027: cleanup/resume đã hoàn tất; inspection độc lập ghi đủ 21 mục
+  MISSING, zero dynamic Job schedules trong phạm vi ghi nhận. Evidence 15a–15c.
+- Cost sau cleanup hiển thị $0.00 và 10 services trong khoảng chọn
+  01/12/2026–01/01/2027 (16a/16b); đã End Lab (17).
+- Video đã quay; còn rà soát video và bộ bài nộp. Chưa chạy lại phân trang nhiều trang.
 
 Kết quả mock/local và AWS được ghi riêng; không gọi kết quả cũ là một test run mới.
-Các hướng dẫn bootstrap bên dưới dành cho môi trường mới; runtime hiện tại có
-flags bật, recovery schedule đã tắt sau test. Không rerun bootstrap một cách mù quáng.
+Các hướng dẫn bootstrap bên dưới dành cho môi trường mới. Deployment đã được
+cleanup ngày 01/01/2027; trạng thái runtime ở các mốc kiểm thử là dữ liệu lịch sử.
 
 ## Kết quả local
 
@@ -155,9 +158,10 @@ với chi phí cuối cùng và chi phí riêng dự án; chưa phân bổ theo 
 - [ ] Kiểm tra bổ sung cron, timeout và từ chối endpoint ngoài nhóm nếu thực hiện;
   không coi chúng đã pass AWS chỉ vì có unit tests.
 - [ ] Hoàn tất báo cáo kết quả có phân tích số đo, worklog Week 4 và AI declaration cuối.
-- [ ] Quay demo không quá 10 phút trước cleanup.
-- [ ] Chạy cleanup inspection và execution trên AWS, xác minh phạm vi tài nguyên đã gỡ.
-- [ ] Bổ sung cost/cleanup evidence cuối, End Lab và kiểm tra bộ bài nộp.
+- [x] Đã quay demo trước cleanup; còn rà soát thời lượng ≤10 phút và nội dung video.
+- [x] Chạy cleanup/resume và inspection độc lập: 21 recorded candidates absent.
+- [x] Lưu cleanup/cost/End Lab evidence 15a–17.
+- [ ] Kiểm tra báo cáo Word, video và bộ bài nộp cuối.
 
 CLI evidence cần account, region và thời điểm phù hợp; không chụp tokens/passwords.
 Giữ nguyên ảnh thực tế, không chỉnh sửa nội dung để tạo kết quả test.

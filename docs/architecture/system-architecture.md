@@ -99,7 +99,10 @@ tình huống crash, concurrency hoặc mất phản hồi AWS.
 Sau test, Job schedules đã được gỡ và recovery schedule đã DISABLED.
 Runtime flags activation/recovery vẫn được bật tại mốc kiểm thử;
 không nhầm trạng thái runtime này với bootstrap defaults tắt.
-Full resource cleanup Week 4 vẫn chưa hoàn thành tại checkpoint.
+Deployment đã được cleanup ngày 01/01/2027. Inspection độc lập xác nhận
+21 recorded candidates absent và zero dynamic Job schedules trong phạm vi
+state/owned group tại us-east-1. Sơ đồ mô tả kiến trúc đã triển khai và kiểm thử,
+không biểu diễn một deployment hiện còn hoạt động.
 
 ## 6. Monitoring và bảo mật
 
@@ -128,7 +131,9 @@ Full resource cleanup Week 4 vẫn chưa hoàn thành tại checkpoint.
 Giới hạn retry/timeout, retention 30 ngày và việc không thêm EC2/RDS/NAT Gateway
 giảm tài nguyên cần vận hành. Tính sẵn sàng dựa trên các managed services trong một
 region; chưa kiểm chứng multi-region failover hoặc scalability ngoài giới hạn Lab.
-Cost Explorer review, phân tích chi phí thực tế và cleanup evidence cuối vẫn cần hoàn tất.
+Cost Explorer sau cleanup hiển thị $0.00 cho phạm vi chọn 01/12/2026–01/01/2027,
+us-east-1; chưa có phân bổ Project-tag hoặc quyết toán cuối riêng dự án.
+Xem reports/week4-cost-review.md và evidence Week 4 nhóm 15–17.
 
 ## 8. Evidence và tài liệu vận hành
 

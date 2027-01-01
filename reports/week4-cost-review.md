@@ -4,7 +4,9 @@
 
 - AWS account: 411466268282.
 - Region được lọc: us-east-1.
-- Khoảng thời gian chọn trong Cost Explorer: 01-31/12/2026.
+- Khảo sát trước cleanup: 01–31/12/2026.
+- Khảo sát sau cleanup ngày 01/01/2027: giao diện chọn 01/12/2026–01/01/2027,
+  có cột Jan-01 trong bảng breakdown.
 - Granularity: Daily.
 - Group by: Service.
 
@@ -13,7 +15,9 @@ thời gian đã chọn; chưa phải số liệu phân bổ riêng cho dự án
 
 ## 2. Kết quả quan sát
 
-Cost Explorer hiển thị tổng chi phí $0.00 và 10 services.
+Trước và sau cleanup, Cost Explorer đều hiển thị tổng chi phí $0.00 và 10 services
+trong phạm vi khảo sát tương ứng. Ảnh sau cleanup 16a/16b có Date Range,
+Daily, Group by Service và bộ lọc US East (N. Virginia).
 Các service trong bảng breakdown đều hiển thị tổng $0.00.
 
 Không kết luận hệ thống luôn miễn phí hoặc chi phí cuối cùng bằng 0.
@@ -55,9 +59,17 @@ tiết kiệm so với một cấu hình đối chứng.
 
 ## 5. Cleanup
 
-Full cleanup Week 4 chưa hoàn thành tại thời điểm lập báo cáo này.
-Cần hoàn tất demo trước khi cleanup, rồi bổ sung kết quả và evidence.
-End Lab không được dùng thay cho bằng chứng tài nguyên đã được xóa.
+Full cleanup Week 4 hoàn tất ngày 01/01/2027, RunId
+`ccb139cf748440eda2590c364ae0dcb9`. Tổng kết lúc 01:40:32 UTC và inspection
+độc lập lúc 01:42:06 UTC xác nhận đủ 21 tài nguyên đã ghi nhận không còn,
+không còn Job schedule động trong owned group tại us-east-1.
+Kết quả không phải kiểm kê toàn account hoặc mọi region. Deployment state và
+journal được giữ để đối chiếu; Lab đã End sau khi kiểm tra.
+
+Hai lỗi gặp khi chạy cleanup đã được sửa và kiểm tra local: response concurrency
+chưa cấu hình và phân loại mã lỗi AWS khi stderr ngắt dòng. Resume giữ nguyên
+journal để đọc lại queue đã xóa rồi tiếp tục Data/Logs; không sửa phase bằng tay.
+Số $0.00 sau cleanup vẫn là số đang hiển thị, chưa phải quyết toán cuối riêng dự án.
 
 ## 6. Evidence
 
@@ -67,3 +79,9 @@ End Lab không được dùng thay cho bằng chứng tài nguyên đã được
 - [Worker tags](../evidence/week-4/11d-Worker-Resource-Tags.png)
 - [DynamoDB tags](../evidence/week-4/11e-DynamoDB-Resource-Tags.png)
 - [SQS tags](../evidence/week-4/11f-SQS-Resource-Tags.png)
+
+- [Cleanup execution](../evidence/week-4/15b-Cleanup-Execution-Result.png)
+- [Inspection sau cleanup](../evidence/week-4/15c-Post-Cleanup-Inspection.png)
+- [Cost overview sau cleanup](../evidence/week-4/16a-Post-Cleanup-Cost-Overview.png)
+- [Cost breakdown sau cleanup](../evidence/week-4/16b-Post-Cleanup-Cost-Breakdown.png)
+- [End Lab](../evidence/week-4/17-End-Lab.png)

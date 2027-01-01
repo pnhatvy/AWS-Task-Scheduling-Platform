@@ -101,7 +101,8 @@ tests; they do not establish recovery from every possible production
 failure.
 
 Test Job schedules were removed and the periodic recovery schedule
-was disabled after testing. Full Week 4 resource cleanup remains pending.
+was disabled after testing. Full Week 4 cleanup was verified on 2027-01-01;
+all 21 recorded candidates were absent, with no dynamic Job schedules remaining.
 
 Evidence: [Week 4 screenshots](evidence/week-4/).
 
@@ -111,6 +112,26 @@ Architecture: [Week 4 deployed diagram](docs/architecture/diagrams/week4-deploye
 Evidence checkpoints:
 - `65cdcd9`: deployment, authentication and CRUD regression.
 - `2edea1e`: activation, recovery, retry/DLQ and alarm verification.
+
+### Closure - 2027-01-01
+
+- Cleanup resumed with RunId `ccb139cf748440eda2590c364ae0dcb9` after fixes
+  for unset reserved concurrency and wrapped AWS CLI error messages.
+- Completion at `2027-01-01T01:40:32Z`; independent read-only inspection
+  at `2027-01-01T01:42:06Z` reported all 21 recorded candidates missing
+  and zero dynamic schedules. This covers recorded resources and the owned
+  Scheduler group in us-east-1, not an account-wide audit.
+- Cost Explorer displayed $0.00 and 10 services for the selected
+  2026-12-01–2027-01-01 range, grouped by Service and filtered to us-east-1.
+  Billing updates/rounding and lack of Project-tag allocation remain limitations.
+- Learner Lab was ended after verification. The application now requires
+  a new deployment before use; retained architecture/evidence describe the tested deployment.
+- The demo video has been recorded; duration and content should be reviewed before submission.
+
+Evidence: [cleanup](evidence/week-4/15b-Cleanup-Execution-Result.png),
+[independent inspection](evidence/week-4/15c-Post-Cleanup-Inspection.png),
+[post-cleanup costs](evidence/week-4/16a-Post-Cleanup-Cost-Overview.png),
+[End Lab](evidence/week-4/17-End-Lab.png). Fix/evidence commit: `ebdd8a6`.
 
 ### Week 4 - Completion checks on 2026-12-31
 
@@ -339,7 +360,8 @@ Jobs in ACTIVATING state.
 - CloudWatch alarms have no notification actions configured.
 - Live activation recovery testing covers a controlled stale fixture;
   other failure and concurrency scenarios are not established by that test.
-- Project-tag cost allocation is unavailable; full Week 4 cleanup and final cost/cleanup reconciliation remain pending.
+- Project-tag cost allocation remains unavailable. Post-cleanup Cost Explorer
+  displayed $0.00; this is not a reconciled project-specific final bill.
 
 ### Worker Upgrade - Week 2
 

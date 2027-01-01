@@ -9,8 +9,8 @@
 | Đề tài | Task Scheduling Platform (Cron-as-a-Service) |
 | Tuần thực hiện | Week 4 |
 | Vai trò | Phát triển, triển khai, kiểm thử và viết tài liệu |
-| Mốc kết quả trong repository | Commit `d0d6353`, ngày 31/12/2026 |
-| Trạng thái | Đã tổng hợp kết quả Week 4 và nhật ký 12,5 giờ. Demo và full cleanup chưa hoàn tất. |
+| Mốc kết quả trong repository | Commit `ebdd8a6`, cập nhật đóng phiên ngày 01/01/2027 |
+| Trạng thái | Đã tổng hợp kết quả Week 4 và nhật ký 12,5 giờ. Video đã quay; full cleanup và inspection sau cleanup hoàn tất ngày 01/01/2027. |
 
 ## 2. Nhật ký thời gian
 
@@ -25,6 +25,10 @@
 Thời gian được ước tính khi tổng hợp lại các phiên làm việc, tổng cộng 12,5 giờ,
 đáp ứng yêu cầu tối thiểu 8 giờ/tuần.
 Các mốc commit và kết quả được trình bày riêng ở phần sau.
+
+Phiên hoàn tất ngày 01/01/2027 gồm quay demo, xử lý lỗi cleanup, resume,
+kiểm tra sau cleanup, khảo sát chi phí và End Lab. Thời lượng phiên này chưa
+thống kê, nên không cộng thêm vào tổng 12,5 giờ ở trên.
 
 ## 3. Công việc và kết quả đã kiểm chứng
 
@@ -94,13 +98,16 @@ Các commit lưu lại tiến trình phát triển và kết quả kiểm tra tr
 ## 6. Trạng thái cuối và công việc còn lại
 
 - Đã có bằng chứng cho các chức năng chính Phase 1 và các cải thiện trong phạm vi đã chốt.
-- Đã xóa Job thử theo các bài test; periodic recovery được tắt sau test.
-  **Full cleanup Week 4 chưa được xác nhận hoàn tất**, dù automation cleanup đã có.
-- Đã soạn bản dự thảo báo cáo Word 24 trang, lưu ở thư mục cha của repository.
-  Báo cáo còn chờ kết quả demo, cleanup và chi phí cuối để hoàn thiện.
-- Cần rà soát báo cáo, hoàn tất video demo ≤10 phút,
-  rồi full cleanup có readback/evidence và cập nhật chi phí cuối.
-- Sau các bước đó, cập nhật báo cáo/worklog và bổ sung evidence cleanup cho deployment Week 4.
+- Full cleanup hoàn tất ngày 01/01/2027 với RunId
+  `ccb139cf748440eda2590c364ae0dcb9`; inspection độc lập xác nhận 21 tài nguyên
+  ghi nhận đều MISSING và zero dynamic Job schedules tại us-east-1.
+- Sửa và kiểm tra local hai lỗi cleanup: đọc concurrency chưa cấu hình và
+  parser mã lỗi AWS bị ngắt dòng. Resume giữ nguyên journal; commit `ebdd8a6`.
+- Cost Explorer sau cleanup hiển thị $0.00 và 10 services trong phạm vi
+  01/12/2026–01/01/2027; chưa phân bổ riêng theo Project và chưa phải final bill.
+- Evidence bổ sung: 15a–15c cleanup, 16a–16b cost, 17 End Lab.
+- Video demo đã quay. Còn rà soát video, đồng bộ báo cáo Word với kết quả đóng
+  phiên và kiểm tra bộ bài nộp. Báo cáo Word lưu ở thư mục cha của repository.
 
 ## 7. Sử dụng công cụ AI
 
