@@ -153,11 +153,17 @@ function Invoke-PlatformAwsJson {
         }
 
         "lambda get-function-concurrency" {
-            $value = $mock.Concurrency[$functionArn]
+            $query = Get-QuiesceArgument `
+                -CommandArgs $CommandArgs -Flag "--query"
 
-            if ($null -eq $value) {
-                return [PSCustomObject]@{}
+            if (
+                $query -cne
+                "{ReservedConcurrentExecutions:ReservedConcurrentExecutions}"
+            ) {
+                throw "Unexpected concurrency projection."
             }
+
+            $value = $mock.Concurrency[$functionArn]
 
             return [PSCustomObject]@{
                 ReservedConcurrentExecutions = $value

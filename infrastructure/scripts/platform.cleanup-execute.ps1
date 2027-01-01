@@ -6,7 +6,9 @@ function Get-PlatformCleanupLambdaConcurrency {
 
     $response = Invoke-PlatformAwsJson -Config $Config -CommandArgs @(
         "lambda", "get-function-concurrency",
-        "--function-name", $FunctionArn
+        "--function-name", $FunctionArn,
+        "--query",
+        "{ReservedConcurrentExecutions:ReservedConcurrentExecutions}"
     )
 
     if ($null -eq $response) {
@@ -15,7 +17,7 @@ function Get-PlatformCleanupLambdaConcurrency {
 
     $property = $response.PSObject.Properties["ReservedConcurrentExecutions"]
 
-    if ($null -eq $property) {
+    if ($null -eq $property -or $null -eq $property.Value) {
         return [PSCustomObject]@{
             HasReserved = $false
             Reserved = $null
